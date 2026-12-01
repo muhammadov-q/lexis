@@ -76,7 +76,7 @@ To read the uploaded page for real, run the `kraken` predictor. It needs the opt
 cd backend
 uv sync --extra ml
 for model in kraken_eparchos.safetensors blla_7_1.mlmodel; do
-  curl -fL -o "src/ml/models/$model" \
+  curl -fL --create-dirs -o "src/ml/models/$model" \
     "https://github.com/muhammadov-q/lexis/releases/download/model-kraken-eparchos-v1/$model"
 done
 ML_PREDICTOR="kraken" uv run uvicorn app.main:app --reload
@@ -88,7 +88,7 @@ To compare, `kraken-base` reads with the same model before fine-tuning ([model c
 
 ```bash
 cd backend
-curl -fL -o src/ml/models/ppocrv6_small.safetensors \
+curl -fL --create-dirs -o src/ml/models/ppocrv6_small.safetensors \
   https://zenodo.org/records/21788405/files/small.safetensors
 ```
 
