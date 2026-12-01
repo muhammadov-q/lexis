@@ -87,13 +87,19 @@ export function WordDetails({ words, selection, image, recognitionId }: WordDeta
             <span className="text-muted-foreground">None</span>
           </Entry>
         )}
-        <Entry term="Confidence">
-          {confidence === null ? (
-            <span className="text-sm">Not confirmed by kraken</span>
-          ) : (
-            <span className="font-mono text-sm tabular-nums">{formatPercent(confidence)}</span>
-          )}
-        </Entry>
+        {word.corrected ? (
+          <Entry term="Text">
+            <span className="text-sm">Corrected by you</span>
+          </Entry>
+        ) : (
+          <Entry term="Confidence">
+            {confidence === null ? (
+              <span className="text-sm">Not confirmed by kraken</span>
+            ) : (
+              <span className="font-mono text-sm tabular-nums">{formatPercent(confidence)}</span>
+            )}
+          </Entry>
+        )}
       </dl>
 
       {recognitionId !== undefined && (
