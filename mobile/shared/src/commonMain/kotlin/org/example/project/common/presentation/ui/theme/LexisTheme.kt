@@ -58,7 +58,8 @@ val LocalLexisThemeState = staticCompositionLocalOf { LexisThemeState(isDark = f
 fun LexisTheme(darkTheme: Boolean? = null, content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
     var saved by remember { mutableStateOf(if (darkTheme == null) ThemePersistence.read() else null) }
-    val isDark = darkTheme ?: saved ?: systemDark
+    val choice = darkTheme ?: saved
+    val isDark = choice ?: systemDark
     val state = LexisThemeState(isDark) {
         val next = !isDark
         saved = next
@@ -66,7 +67,7 @@ fun LexisTheme(darkTheme: Boolean? = null, content: @Composable () -> Unit) {
     }
     val palette = if (isDark) DarkPalette else LightPalette
 
-    SystemBarsAppearance(isDark)
+    SystemBarsAppearance(isDark, isUserChoice = choice != null)
     CompositionLocalProvider(
         LocalLexisPalette provides palette,
         LocalLexisThemeState provides state,
@@ -80,6 +81,9 @@ fun LexisTheme(darkTheme: Boolean? = null, content: @Composable () -> Unit) {
     }
 }
 
-/** Makes the status bar text readable on the current theme. */
+/**
+ * Makes the status bar text readable on the current theme. [isUserChoice] is false when the
+ * app follows the system, so the platform must keep following it too.
+ */
 @Composable
-internal expect fun SystemBarsAppearance(isDark: Boolean)
+internal expect fun SystemBarsAppearance(isDark: Boolean, isUserChoice: Boolean)
