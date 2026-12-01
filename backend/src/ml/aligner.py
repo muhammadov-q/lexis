@@ -48,8 +48,7 @@ def gray_page(image: bytes) -> NDArray[np.uint8]:
 
 class AbstractAligner(ABC):
     @abstractmethod
-    def align(self, image: bytes, line: LineBox, words: Sequence[str]) -> list[Box]:
-        """Return where each of the given words of one line is on the page."""
+    def align(self, image: bytes, line: LineBox, words: Sequence[str]) -> list[Box]: ...
 
 
 class EvenAligner(AbstractAligner):

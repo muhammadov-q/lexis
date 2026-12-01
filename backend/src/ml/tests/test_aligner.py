@@ -15,7 +15,6 @@ needs_model = pytest.mark.skipif(
 
 @pytest.fixture
 def two_words() -> bytes:
-    """A white 100 x 300 page with ink at x 20-60 and x 120-180."""
     img = np.full((100, 300), 255, dtype=np.uint8)
     img[30:60, 20:60] = 0
     img[35:65, 120:180] = 0
