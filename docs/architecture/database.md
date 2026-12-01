@@ -51,8 +51,8 @@ erDiagram
 
 - `auth_sessions` stores a hash of each session token, never the token itself, so a copy of the database can't be used to sign in.
 - Deleting a user deletes their sessions, results and vocabulary (`ON DELETE CASCADE`). Deleting a result deletes the words saved from it.
-- `recognitions` keeps the page image and what the model read. Why the image is in the database: [[adr/0004-page-images-in-sqlite]].
-- `vocabulary_words` copies the word and its gloss from the saved result, and keeps the result, line and word position it came from. A word is stored without the punctuation around it, once per user.
+- `recognitions` keeps the page image and what the model read. Why the image is in the database: [[adr/0004-page-images-in-sqlite]]. A corrected line replaces its words in `predictions`, and the words the user changed have `corrected` set.
+- `vocabulary_words` copies the word and its gloss from the saved result, and keeps the result, line and word position it came from. A word is stored without the punctuation around it, once per user. When a line of the result is corrected, `word_index` moves with the words.
 - Times are stored in UTC.
 
 ## Code

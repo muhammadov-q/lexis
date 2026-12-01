@@ -1,0 +1,26 @@
+meta {
+  name: Recognitions - correct a line
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/recognitions/{{recognitionId}}/lines/0
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "text": "λόγος ἐστί"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{recognitionId}}
+  res.body.predictions.length: eq 2
+  res.body.predictions[0].text: eq λόγος
+  res.body.predictions[0].corrected: eq true
+  res.body.predictions[1].box: isDefined
+}

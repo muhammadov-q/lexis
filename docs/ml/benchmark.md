@@ -12,6 +12,7 @@ uv run python -m ml.benchmark --data /path/to/eparchos --model kraken --split va
 - `--data` is the unpacked [Eparchos](https://zenodo.org/records/4095301) folder with `image/` and `xml/`. It is not in git.
 - `--split val` (12 pages) is for trying a change. `--split test` (24 pages) is only for the final numbers of a model. Training pages can't be scored.
 - `--true-lines` gives the model the true lines instead of letting it find them. That shows the word step on its own. Only the kraken models can do this.
+- `--align kraken` or `--align even` measures line correction: as if the user corrected every true line to its true text, the aligner places the words in the box around what kraken read on that line, like the app does. `kraken` is forced alignment, `even` shares the line out by word length.
 - `--out results.json` saves the numbers, with the counts of every page and the words and line translations the model read.
 
 ## What it measures
