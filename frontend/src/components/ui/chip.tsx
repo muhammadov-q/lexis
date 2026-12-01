@@ -9,7 +9,7 @@ export function Chip({ className, children, ...props }: React.ComponentProps<'sp
       )}
       {...props}
     >
-      <span aria-hidden className="size-1.5 rounded-full bg-[#9db400] dark:bg-lime" />
+      <span aria-hidden className="size-1.5 rounded-full bg-signal" />
       {children}
     </span>
   )

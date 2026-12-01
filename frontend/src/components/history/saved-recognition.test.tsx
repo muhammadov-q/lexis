@@ -83,6 +83,15 @@ describe('SavedRecognition', () => {
     expect(fetch).toHaveBeenCalledOnce()
   })
 
+  it('asks a guest to sign in instead of showing an error', async () => {
+    stubFetch(Response.json({ detail: 'Sign in to continue.' }, { status: 401 }))
+    renderWithProviders(<SavedRecognition id={7} />)
+
+    expect(await screen.findByText('Sign in to open this result')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('explains when the browser cannot show the saved image', async () => {
     stubFetch(Response.json(makeRecognition({ filename: 'scan.tiff' })))
     renderWithProviders(<SavedRecognition id={1} />)

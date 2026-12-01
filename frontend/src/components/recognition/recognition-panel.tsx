@@ -17,8 +17,10 @@ import { describeRecognitionError } from './describe-error'
 import { ModelPicker } from './model-picker'
 import { RecognitionResult } from './recognition-result'
 
+export type PageStatus = 'none' | 'cropping' | 'ready'
+
 interface RecognitionPanelProps {
-  hasPage: boolean
+  page: PageStatus
   run: ReturnType<typeof useRecognize>
   models: ModelChoice
   selection: WordSelection
@@ -29,7 +31,7 @@ interface RecognitionPanelProps {
 }
 
 export function RecognitionPanel({
-  hasPage,
+  page,
   run,
   models,
   selection,
@@ -94,31 +96,35 @@ export function RecognitionPanel({
         <Button
           size="lg"
           className="w-full"
-          disabled={!hasPage || run.isPending}
+          disabled={page !== 'ready' || run.isPending}
           onClick={onRecognize}
         >
           {label}
         </Button>
       </div>
 
-      {run.isIdle && <IdleState hasPage={hasPage} />}
+      {run.isIdle && <IdleState page={page} />}
       {run.isPending && <PendingState submittedAt={run.submittedAt} onCancel={onCancel} />}
       {run.isError && <ErrorNotice {...describeRecognitionError(run.error)} />}
     </Card>
   )
 }
 
-function IdleState({ hasPage }: { hasPage: boolean }) {
+const IDLE_COPY: Record<PageStatus, { title: string; message: string }> = {
+  none: { title: 'No page yet', message: 'Add a page image to get started.' },
+  cropping: { title: 'Cropping the page', message: 'Apply or cancel the crop to read the page.' },
+  ready: { title: 'Ready to read', message: 'Recognize the page to see what the model returns.' },
+}
+
+function IdleState({ page }: { page: PageStatus }) {
+  const { title, message } = IDLE_COPY[page]
+
   return (
     <div className="flex items-center gap-5">
       <LoadingOrb state="searching" size={64} paused />
       <div className="space-y-1">
-        <p className="font-medium">{hasPage ? 'Ready to read' : 'No page yet'}</p>
-        <p className="text-sm text-muted-foreground">
-          {hasPage
-            ? 'Recognize the page to see what the model returns.'
-            : 'Add a page image to get started.'}
-        </p>
+        <p className="font-medium">{title}</p>
+        <p className="text-sm text-muted-foreground">{message}</p>
       </div>
     </div>
   )

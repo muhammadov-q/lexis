@@ -32,7 +32,8 @@ export function PagePreview({
   const inputRef = useRef<HTMLInputElement>(null)
   const [unpreviewable, setUnpreviewable] = useState<File | null>(null)
 
-  const canCrop = file.type !== 'image/tiff' && unpreviewable !== file
+  const previewable = unpreviewable !== file
+  const canCrop = previewable && file.type !== 'image/tiff'
 
   return (
     <div className="space-y-3">
@@ -68,10 +69,10 @@ export function PagePreview({
         </div>
 
         <div className="grid min-h-72 place-items-center px-4 pb-4">
-          {unpreviewable === file ? (
+          {!previewable ? (
             <p className="max-w-xs p-6 text-center text-sm text-muted-foreground">
-              This browser can&apos;t preview this image (TIFF usually). The page is still sent as
-              it is.
+              This browser can&apos;t preview this image (TIFF usually), so it can&apos;t be
+              cropped. The page is still sent as it is.
             </p>
           ) : (
             <PageScan
@@ -85,10 +86,8 @@ export function PagePreview({
         </div>
       </div>
 
-      {!canCrop && (
-        <p className="text-sm text-muted-foreground">
-          This image cannot be cropped because it cannot be previewed in the browser.{' '}
-        </p>
+      {previewable && !canCrop && (
+        <p className="text-sm text-muted-foreground">Cropping works on JPG and PNG images.</p>
       )}
 
       <input
@@ -102,9 +101,7 @@ export function PagePreview({
           const next = event.target.files?.[0]
           event.target.value = ''
 
-          if (next) {
-            onReplace(next)
-          }
+          if (next) onReplace(next)
         }}
       />
     </div>

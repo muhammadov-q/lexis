@@ -33,20 +33,38 @@ sequenceDiagram
 | `frontend/src/components/phone-capture/` | The QR code dialog on the computer and the camera page on the phone (`/capture/[id]`). |
 | `frontend/src/components/ui/`            | shadcn primitives plus `LoadingOrb` and `Skeleton`.                                    |
 | `frontend/src/components/auth/`          | Sign-in and sign-up forms, the sign-out button and the account card in the sidebar.    |
-| `frontend/src/proxy.ts`                  | Sends visitors without a session cookie to `/sign-in`.                                 |
+| `frontend/src/proxy.ts`                  | Sends signed-in visitors away from `/sign-in` and `/sign-up`.                          |
+| `frontend/src/components/*.tsx`          | Parts every page shares: headers, empty and error states, the sidebar.                 |
+| `frontend/src/lib/words.ts`              | Plain functions over the model's words: lines, boxes on the page, the close-up crop.   |
+| `frontend/src/test/`                     | Test helpers and factories for backend data.                                           |
 
 ## Signing in
 
+- Signing in is optional. Guests can read pages, but nothing is saved.
 - `/sign-in` and `/sign-up` post to the backend, which sets the `lexis_session` cookie. The rules are in [[architecture/authentication]].
-- `frontend/src/proxy.ts` sends visitors without the cookie to `/sign-in`, and signed-in visitors away from it. It only checks that the cookie is there; the backend checks the session.
-- When a session has ended, `/auth/me` answers 401 and clears the cookie, and `useCurrentUser` in `frontend/src/hooks/use-auth.ts` sends the page to `/sign-in`.
+- `frontend/src/proxy.ts` sends signed-in visitors away from `/sign-in` and `/sign-up`. It only checks that the cookie is there; the backend checks the session.
+- `useCurrentUser` in `frontend/src/hooks/use-auth.ts` treats a 401 from `/auth/me` as a guest, and the sidebar offers Sign in.
+- `useRecognize` in `frontend/src/hooks/use-recognitions.ts` sends a signed-in user's page to `POST /recognitions`, which saves it to the history, and a guest's page to `POST /predict`, which saves nothing. If the session ended in between, it reads the page as a guest.
+- History, Vocabulary and their detail pages answer a 401 with a sign-in prompt, not an error.
 - `/api/*` and the phone's `/capture/*` page stay open, since the phone never signs in.
 - In the e2e tests, `frontend/e2e/auth.setup.ts` signs up once and the other specs reuse its cookie.
 
-## Loaders
+## Loading, empty and error states
 
-- `LoadingOrb` is for waits the user watches, like the model reading a page.
-- `Skeleton` stands in for content that is loading. It has the same shape as that content, so nothing jumps when the data arrives.
+Every page uses the same parts for these, so they look and read the same everywhere.
+
+| State   | Part                                                        | Use                                                                                                                  |
+| ------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Loading | `LoadingOrb` (`frontend/src/components/ui/loading-orb.tsx`) | Waits the user watches, like the model reading a page.                                                               |
+| Loading | `Skeleton` (`frontend/src/components/ui/skeleton.tsx`)      | Stands in for content that is loading, in the same shape, so nothing jumps when the data arrives.                    |
+| Empty   | `EmptyState` (`frontend/src/components/empty-state.tsx`)    | Says what is missing and links to the next step, like Read a page when the history is empty.                         |
+| Guest   | `SignInPrompt` (`frontend/src/components/empty-state.tsx`)  | An `EmptyState` that links to Sign in, for a 401.                                                                    |
+| Error   | `ErrorNotice` (`frontend/src/components/error-notice.tsx`)  | An alert with a title, the reason and, where it helps, an action like Try again.                                     |
+| Success | the result itself, or a toast (`sonner`)                    | A result replaces the waiting state. Short confirmations, like a photo from the phone or a removed word, are toasts. |
+
+- Error reasons come from the backend's `detail`. When it sends none, the API function's `fallback` is used, like "Could not load your history."
+- A page that crashes shows `frontend/src/app/error.tsx`, and an unknown address shows `frontend/src/app/not-found.tsx`.
+- Page titles use `PageHeader` on the list pages and `DetailHeader` (back link, title, date) on one item, both in `frontend/src/components/page-header.tsx`.
 
 ## Styling
 

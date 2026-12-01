@@ -1,14 +1,14 @@
 'use client'
 
 import Link from 'next/link'
+import { EmptyState, SignInPrompt } from '@/components/empty-state'
 import { ErrorNotice } from '@/components/error-notice'
 import { Annotation } from '@/components/ui/annotation'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Chip } from '@/components/ui/chip'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRecognitions } from '@/hooks/use-recognitions'
-import { ApiError } from '@/lib/api/client'
+import { isUnauthorized } from '@/lib/api/client'
 import { formatDateTime } from '@/lib/format'
 import { readText } from '@/lib/words'
 
@@ -17,18 +17,12 @@ export function HistoryList() {
 
   if (history.isPending) return <HistorySkeleton />
 
-  if (history.error instanceof ApiError && history.error.status === 401) {
+  if (isUnauthorized(history.error)) {
     return (
-      <Card className="space-y-4">
-        <p className="font-medium">Sign in to view your history</p>
-        <p className="text-muted-foreground">
-          You can recognize images as a guest. Sign in to save future results and view your saved
-          history.
-        </p>
-        <Button asChild>
-          <Link href="/sign-in">Sign in</Link>
-        </Button>
-      </Card>
+      <SignInPrompt
+        title="Sign in to view your history"
+        message="You can recognize images as a guest. Sign in to save future results and view your saved history."
+      />
     )
   }
 
@@ -42,13 +36,11 @@ export function HistoryList() {
 
   if (history.data.length === 0) {
     return (
-      <Card className="space-y-4">
-        <p className="font-medium">No results yet</p>
-        <p className="text-muted-foreground">Read a page and its result is saved here.</p>
-        <Button asChild>
-          <Link href="/dashboard">Read a page</Link>
-        </Button>
-      </Card>
+      <EmptyState
+        title="No results yet"
+        message="Read a page and its result is saved here."
+        action={{ href: '/dashboard', label: 'Read a page' }}
+      />
     )
   }
 

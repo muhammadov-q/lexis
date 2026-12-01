@@ -1,11 +1,13 @@
 'use client'
 
-import { ArrowLeftIcon, ArrowRightIcon, Trash2Icon } from 'lucide-react'
+import { ArrowRightIcon, Trash2Icon } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { SignInPrompt } from '@/components/empty-state'
 import { ErrorNotice } from '@/components/error-notice'
+import { DetailHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Chip } from '@/components/ui/chip'
@@ -18,6 +20,7 @@ import {
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRemoveFromVocabulary, useVocabularyWord } from '@/hooks/use-vocabulary'
+import { isUnauthorized } from '@/lib/api/client'
 import type { VocabularyWord } from '@/lib/api/vocabulary'
 import { formatDateTime } from '@/lib/format'
 import { NoteForm } from './note-form'
@@ -27,34 +30,25 @@ export function VocabularyWordView({ id }: { id: number }) {
 
   return (
     <>
-      <div className="mb-6 space-y-2">
-        <Link
-          href="/dashboard/vocabulary"
-          className="inline-flex items-center gap-2 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeftIcon className="size-4" aria-hidden="true" />
-          Vocabulary
-        </Link>
-
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h1 className="min-w-0 truncate text-3xl font-semibold tracking-tight">
-            {query.isSuccess ? <span className="font-greek">{query.data.word}</span> : 'Word'}
-          </h1>
-          {query.isSuccess && (
-            <p className="text-muted-foreground">
-              Added on {formatDateTime(query.data.created_at)}
-            </p>
-          )}
-        </div>
-      </div>
+      <DetailHeader
+        back={{ href: '/dashboard/vocabulary', label: 'Vocabulary' }}
+        title={query.isSuccess ? <span className="font-greek">{query.data.word}</span> : 'Word'}
+        meta={query.isSuccess ? `Added on ${formatDateTime(query.data.created_at)}` : undefined}
+      />
 
       {query.isPending && <WordSkeleton />}
 
-      {query.isError && (
-        <Card>
-          <ErrorNotice title="Could not open this word" message={query.error.message} />
-        </Card>
-      )}
+      {query.isError &&
+        (isUnauthorized(query.error) ? (
+          <SignInPrompt
+            title="Sign in to open this word"
+            message="This word is saved to an account. Sign in to open it."
+          />
+        ) : (
+          <Card>
+            <ErrorNotice title="Could not open this word" message={query.error.message} />
+          </Card>
+        ))}
 
       {query.isSuccess && <WordEntry key={query.data.id} word={query.data} />}
     </>

@@ -331,10 +331,14 @@ describe('RecognitionWorkbench', () => {
     await user.click(screen.getByRole('button', { name: 'Crop' }))
 
     expect(screen.getByRole('button', { name: 'Cancel crop' })).toBeInTheDocument()
+    expect(screen.getByText('Cropping the page')).toBeInTheDocument()
+    expect(screen.queryByText('No page yet')).not.toBeInTheDocument()
+    expect(recognizeButton()).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'Cancel crop' }))
 
     expect(screen.getByRole('img', { name: 'Preview of folio-1r.png' })).toBeInTheDocument()
+    expect(screen.getByText('Ready to read')).toBeInTheDocument()
   })
 
   it('sends the cropped image to the backend after applying a crop', async () => {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ReactCrop, { type PercentCrop } from 'react-image-crop'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cropImage } from '@/lib/crop-image'
 
 interface ImageCropperProps {
@@ -66,7 +67,7 @@ export function ImageCropper({ file, onApply, onCancel }: ImageCropperProps) {
       const croppedFile = await cropImage(file, imageRef.current, completedCrop)
       onApply(croppedFile)
     } catch {
-      setError('The image could not be cropped. Please try again.')
+      setError('Could not crop the image. Try again.')
     } finally {
       setApplying(false)
     }
@@ -104,7 +105,7 @@ export function ImageCropper({ file, onApply, onCancel }: ImageCropperProps) {
             />
           </ReactCrop>
         ) : (
-          <p className="text-sm text-muted-foreground">Loading image...</p>
+          <Skeleton aria-hidden className="h-[50vh] w-full max-w-lg rounded-md" />
         )}
       </div>
 
@@ -136,7 +137,7 @@ export function ImageCropper({ file, onApply, onCancel }: ImageCropperProps) {
             completedCrop.height <= 0
           }
         >
-          {applying ? 'Cropping...' : 'Apply crop'}
+          {applying ? 'Cropping…' : 'Apply crop'}
         </Button>
       </div>
     </div>
