@@ -8,6 +8,7 @@ import { useRecognize } from '@/hooks/use-recognitions'
 import { useWordSelection } from '@/hooks/use-word-selection'
 import { checkImageFile } from '@/lib/image-file'
 import { PhoneLinkBar } from '@/components/phone-capture/phone-link-bar'
+import { PageHeader } from '@/components/page-header'
 import { PhoneLinkDialog } from '@/components/phone-capture/phone-link-dialog'
 import { Transcript } from '@/components/transcript/transcript'
 import { ImageCropper } from './image-cropper'
@@ -107,21 +108,13 @@ export function RecognitionWorkbench({ lanAddress = null }: { lanAddress?: strin
       {page ? (
         <h1 className="sr-only">Read a manuscript page</h1>
       ) : (
-        <div className="mb-10">
-          <h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">
-            Read a manuscript page
-          </h1>
-          <p className="mt-3 text-lg text-muted-foreground">
-            Upload a photo of the page. The model reads each word, and you can pick any word to see
-            its translation.
-          </p>
-        </div>
+        <PageHeader
+          title="Read a manuscript page"
+          description="Upload a photo of the page. The model reads each word, and you can pick any word to see its translation."
+        />
       )}
 
-      <div
-        id="workbench"
-        className="grid scroll-mt-28 grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
-      >
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="space-y-3">
           {phoneActive && (
             <PhoneLinkBar
@@ -164,7 +157,7 @@ export function RecognitionWorkbench({ lanAddress = null }: { lanAddress?: strin
         </div>
 
         <RecognitionPanel
-          hasPage={page !== null && !cropping}
+          page={page === null ? 'none' : cropping ? 'cropping' : 'ready'}
           run={run}
           models={models}
           selection={selection}

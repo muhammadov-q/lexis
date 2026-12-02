@@ -113,5 +113,17 @@ describe('PagePreview', () => {
 
     expect(screen.getByText(/can't preview this image/i)).toBeInTheDocument()
     expect(screen.queryAllByTestId('word-box')).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Crop' })).toBeDisabled()
+    expect(screen.queryByText(/Cropping works on/)).not.toBeInTheDocument()
+  })
+
+  it('says which images can be cropped when the browser shows a TIFF', () => {
+    const tiff = new File(['tiff-bytes'], 'folio.tif', { type: 'image/tiff' })
+    renderWithProviders(
+      <PagePreview file={tiff} onReplace={vi.fn()} onCrop={vi.fn()} onRemove={vi.fn()} />
+    )
+
+    expect(screen.getByRole('button', { name: 'Crop' })).toBeDisabled()
+    expect(screen.getByText('Cropping works on JPG and PNG images.')).toBeInTheDocument()
   })
 })

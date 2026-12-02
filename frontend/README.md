@@ -1,46 +1,109 @@
 # Lexis frontend
 
-Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui. Why this stack:
-[ADR 0001](../docs/adr/0001-web-frontend-stack.md).
+The Lexis web app: Next.js 16 (App Router), React 19, TypeScript, TanStack Query, Tailwind CSS 4
+and shadcn/ui. Why this stack: [ADR 0001](../docs/adr/0001-web-frontend-stack.md). How the code
+is built: [docs/architecture/frontend.md](../docs/architecture/frontend.md).
 
-Today it covers: choose, drop or paste a page image, or take one with your phone, send it to the
-backend, and show the digits the model read, with a box over each one on the page. Every result is
-saved, and History lists them so you can open one again.
+## What it does
 
-![Result for a photo of handwritten digits](docs/result-light.png)
+- **Read a page.** Choose, drop or paste a JPG, PNG or TIFF (up to 50 MB), or take one with your
+  phone. Crop it if you need to, pick a model and read it.
+- **See what the model read.** A box over each word on the page, a transcript with line numbers,
+  and a panel for the word you pick: a close-up, the translation, the dictionary form, the
+  definition and the confidence. The arrow keys move between words and Escape clears the pick.
+  With translation shows a gloss under each word, or the line translation when the model gives one.
+- **History.** Every page you read while signed in is saved. History lists them, newest first,
+  and opens one again with its image.
+- **Vocabulary.** Save a word from the word panel, with your own note. Vocabulary lists your
+  words and links each one back to its page.
+- **Accounts are optional.** Guests can read pages, but nothing is saved. History and Vocabulary
+  ask them to sign in.
+
+Everything the model returns is labelled as machine output.
+
+![The word panel next to a read page, in light mode](docs/result-light.jpg)
 
 ## Getting started
 
-Needs Node 24 (`nvm use` reads the repo's `.nvmrc`) and the backend running on
-http://localhost:8000 (see `backend/README.md`).
+Needs Node 24 (`nvm use` reads the repo's `.nvmrc`) and the backend on http://localhost:8000.
 
 ```bash
+# Terminal 1: the backend, with the sample page model (more in backend/README.md)
+cd backend
+uv sync
+ML_PREDICTOR=eparchos uv run uvicorn app.main:app --reload
+
+# Terminal 2: the web app
 cd frontend
 npm install
-cp .env.example .env.local   # optional: only if the backend isn't on localhost:8000
 npm run dev
 ```
 
-Open http://localhost:3000. The browser only talks to `/api/*`; the Next.js server forwards it
-to `API_INTERNAL_URL`, so the backend needs no CORS setup.
+Open http://localhost:3000 and upload page `6791 (1).png` from the
+[Eparchos dataset](https://zenodo.org/records/4095301). The `eparchos` model returns a prepared
+reading of that page whatever you upload, so the boxes only line up on that page. Without
+`ML_PREDICTOR` the backend runs `dummy`, which returns six digits. To read your own pages, run
+`kraken` or `claude-code` as described in `backend/README.md`.
+
+## Configuration
+
+| Variable           | Default                 | What it does                                                                                            |
+| ------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| `API_INTERNAL_URL` | `http://localhost:8000` | The backend the `/api` proxy forwards to. Read at runtime. Set it in `.env.local` (see `.env.example`). |
+| `E2E_BASE_URL`     | `http://localhost:3000` | Where `npm run e2e` points. When set, Playwright uses that app instead of starting `npm run dev`.       |
+
+The browser only talks to `/api/*`. The Next.js server forwards it to `API_INTERNAL_URL`, so the
+backend needs no CORS setup.
 
 ## Scripts
 
-| Command              | What it does                                                    |
-| -------------------- | --------------------------------------------------------------- |
-| `npm run dev`        | Dev server with hot reload                                      |
-| `npm run build`      | Production build                                                |
-| `npm run start`      | Serve the production build                                      |
-| `npm run pre-commit` | The full gate (`check.sh`): lint, format, type check, tests     |
-| `npm run lint`       | ESLint (warnings fail); `lint:fix` fixes what it can            |
-| `npm run format`     | Prettier write; `format:check` only checks                      |
-| `npm run type-check` | Route type generation + `tsc --noEmit`                          |
-| `npm test`           | Vitest unit and component tests (`test:watch`, `test:coverage`) |
-| `npm run e2e`        | Playwright end-to-end tests (backend must be running)           |
-| `npm run api:types`  | Regenerate `src/lib/api/schema.ts` from the backend OpenAPI     |
-| `npm run api:check`  | Fail if `schema.ts` is out of date with the backend             |
+| Command              | What it does                                                                     |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`        | Dev server with hot reload                                                       |
+| `npm run build`      | Production build                                                                 |
+| `npm run start`      | Serve the production build                                                       |
+| `npm run pre-commit` | The full gate (`check.sh`): install, lint, format, type check, unit tests, build |
+| `npm run lint`       | ESLint (warnings fail); `lint:fix` fixes what it can                             |
+| `npm run format`     | Prettier write; `format:check` only checks                                       |
+| `npm run type-check` | Route type generation + `tsc --noEmit`                                           |
+| `npm test`           | Vitest unit and component tests (`test:watch`, `test:coverage`)                  |
+| `npm run e2e`        | Playwright end-to-end tests (backend must be running)                            |
+| `npm run api:types`  | Regenerate `src/lib/api/schema.ts` from the backend OpenAPI                      |
+| `npm run api:check`  | Fail if `schema.ts` is out of date with the backend                              |
 
-First time running `npm run e2e`: `npx playwright install --only-shell chromium`.
+`check.sh` also runs `npm audit`, but advisories only print a warning. Set `CHECK_SKIP_INSTALL=1`
+to skip the `npm ci` step when `node_modules` is already there.
+
+## Development workflow
+
+- Branch off `develop` and open the PR back to `develop` ([git workflow](../docs/workflow/git-workflow.md)).
+- Turn on the shared git hooks once per clone: `bash scripts/install-hooks.sh` from the repo root.
+  pre-commit runs ESLint and Prettier on the staged files. pre-push runs `check.sh`.
+- Run `npm run pre-commit` before you open a PR. CI runs the same `check.sh`.
+- The rules for new code (where backend calls go, server state, loaders, empty and error states,
+  styling) are in [docs/architecture/frontend.md](../docs/architecture/frontend.md).
+
+## Testing
+
+**Unit and component tests** (Vitest and Testing Library) sit next to the code as
+`*.test.ts(x)` and run in `check.sh`, so on pre-push and in CI.
+
+- Query by role and label, not by class names.
+- `renderWithProviders` in `src/test/render.tsx` gives each test a fresh query client.
+- `src/test/` has factories for backend data: `makeRecognition`, `makeVocabularyWord`,
+  `makeModelList`.
+- Tests stub `fetch` with `vi.stubGlobal` and never call a real backend.
+
+**End-to-end tests** (Playwright) are in `e2e/` and drive the real app against a real backend.
+
+```bash
+npx playwright install --only-shell chromium   # first time only
+npm run e2e                                    # backend on :8000, any model
+```
+
+`npm run e2e` starts `npm run dev`, or reuses one that is already running. `e2e/auth.setup.ts`
+signs up a new user once and the other specs reuse its cookie. CI doesn't run the e2e tests,
+since they need the backend.
 
 ## Keeping in sync with the backend
 
@@ -56,23 +119,21 @@ npm run type-check                         # shows every place the change breaks
 ## Project structure
 
 ```
-src/app/                    routes (App Router); api/[...path] is the backend proxy
-src/components/recognition/ upload and recognition flow
+src/app/                      routes (App Router); api/[...path] is the backend proxy
+src/components/recognition/   upload, crop, model choice and the reading panel
+src/components/transcript/    word boxes on the page, the transcript and the word panel
+src/components/history/       the results history and one saved result
+src/components/vocabulary/    the vocabulary, one saved word and the note form
 src/components/phone-capture/ QR code dialog and the phone camera page
-src/components/ui/          shadcn primitives, LoadingOrb, Skeleton
-src/hooks/                  TanStack Query hooks and small React hooks
-src/lib/api/                API client, generated schema, one module per endpoint group
-src/lib/                    plain helpers (file checks, formatting)
-e2e/                        Playwright specs
+src/components/auth/          sign-in and sign-up forms, the account card, sign out
+src/components/ui/            shadcn primitives, LoadingOrb, Skeleton, Chip, Annotation
+src/components/*.tsx          shared parts: page headers, empty and error states, the sidebar
+src/hooks/                    TanStack Query hooks and small React hooks
+src/lib/api/                  API client, generated schema, one module per endpoint group
+src/lib/                      plain helpers: words and boxes, image files, cropping, formatting
+src/test/                     test helpers and data factories
+e2e/                          Playwright specs
 ```
-
-## Image cropping
-
-The web frontend supports free-form cropping for previewable JPG and PNG images before recognition.
-
-After applying a crop, the cropped image replaces the current preview and is sent like any other page.
-
-TIFF images can still be submitted for recognition, but browser-side cropping is not supported because most browsers cannot preview TIFF images.
 
 ## Use your phone
 
@@ -99,6 +160,12 @@ with the backend's default.
 Which models are on the list depends on the backend install (see `backend/README.md`). Results
 from `mock` and `eparchos-…` are marked as placeholder output, since those models return the same
 words for every page.
+
+## Image cropping
+
+Crop a JPG or PNG before you read it. The cropped image replaces the page and is sent like any
+other page. TIFF pages can't be cropped, since most browsers can't show them, but they are still
+read as they are.
 
 ## Docker
 

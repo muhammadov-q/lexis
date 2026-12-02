@@ -8,13 +8,15 @@ import {
   Link2OffIcon,
   type LucideIcon,
 } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   isSessionGone,
   useCaptureSession,
   useUploadCaptureImage,
 } from '@/hooks/use-capture-session'
+import { useLoadedImage } from '@/hooks/use-loaded-image'
 import { IMAGE_ACCEPT, checkImageFile } from '@/lib/image-file'
+import { ErrorNotice } from '@/components/error-notice'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { LoadingOrb } from '@/components/ui/loading-orb'
@@ -92,20 +94,13 @@ export function PhoneCapture({ sessionId }: { sessionId: string }) {
         </div>
       )}
       {upload.isError && (
-        <div role="alert" className="flex gap-3 rounded-xl bg-muted p-5">
-          <CircleAlertIcon className="mt-0.5 size-5 shrink-0 text-foreground" />
-          <div className="flex-1 space-y-3">
-            <div className="space-y-1">
-              <p className="font-medium">Couldn&apos;t send the photo</p>
-              <p className="text-sm text-muted-foreground">{upload.error.message}</p>
-            </div>
-            {photo && (
-              <Button variant="outline" size="sm" onClick={() => send(photo)}>
-                Try again
-              </Button>
-            )}
-          </div>
-        </div>
+        <ErrorNotice title="Couldn't send the photo" message={upload.error.message}>
+          {photo && (
+            <Button variant="outline" size="sm" onClick={() => send(photo)}>
+              Try again
+            </Button>
+          )}
+        </ErrorNotice>
       )}
       {rejection && (
         <p role="alert" className="text-sm text-foreground">
@@ -167,21 +162,13 @@ function Intro() {
 }
 
 function PhotoPreview({ file }: { file: File }) {
-  const attachPreview = useCallback(
-    (img: HTMLImageElement | null) => {
-      if (!img) return
-      const url = URL.createObjectURL(file)
-      img.src = url
-      return () => URL.revokeObjectURL(url)
-    },
-    [file]
-  )
+  const { imageProps } = useLoadedImage(file)
 
   return (
     <div className="grid place-items-center overflow-hidden rounded-2xl bg-card p-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        ref={attachPreview}
+        {...imageProps}
         alt="Photo you took"
         className="block max-h-[40svh] w-auto max-w-full rounded-md"
       />

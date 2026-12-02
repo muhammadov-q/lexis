@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiBlob, apiRequest, errorMessageFromBody } from './client'
+import { ApiError, apiBlob, apiRequest, errorMessageFromBody, isUnauthorized } from './client'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('isUnauthorized', () => {
+  it('is true only for a 401 from the backend', () => {
+    expect(isUnauthorized(new ApiError('Sign in to continue.', 401))).toBe(true)
+    expect(isUnauthorized(new ApiError('Not found', 404))).toBe(false)
+    expect(isUnauthorized(new Error('401'))).toBe(false)
+    expect(isUnauthorized(null)).toBe(false)
+  })
 })
 
 describe('errorMessageFromBody', () => {

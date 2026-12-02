@@ -40,7 +40,7 @@ export function WordDetails({ words, selection, image, recognitionId }: WordDeta
     <section aria-label="Selected word" className="space-y-5">
       {image && hasBox(word.box) && <Loupe image={image} box={word.box} word={word.text} />}
 
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-2">
           <p className="font-greek text-heading leading-none font-medium break-words">
             {word.text}

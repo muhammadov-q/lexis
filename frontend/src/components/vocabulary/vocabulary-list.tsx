@@ -1,14 +1,14 @@
 'use client'
 
 import Link from 'next/link'
+import { EmptyState, SignInPrompt } from '@/components/empty-state'
 import { ErrorNotice } from '@/components/error-notice'
 import { Annotation } from '@/components/ui/annotation'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Chip } from '@/components/ui/chip'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useVocabulary } from '@/hooks/use-vocabulary'
-import { ApiError } from '@/lib/api/client'
+import { isUnauthorized } from '@/lib/api/client'
 import type { VocabularyWord } from '@/lib/api/vocabulary'
 
 export function VocabularyList() {
@@ -16,14 +16,12 @@ export function VocabularyList() {
 
   if (vocabulary.isPending) return <VocabularySkeleton />
 
-  if (vocabulary.error instanceof ApiError && vocabulary.error.status === 401) {
+  if (isUnauthorized(vocabulary.error)) {
     return (
-      <Card className="space-y-4">
-        <p className="font-medium">Sign in to keep a vocabulary</p>
-        <Button asChild>
-          <Link href="/sign-in">Sign in</Link>
-        </Button>
-      </Card>
+      <SignInPrompt
+        title="Sign in to keep a vocabulary"
+        message="Save words from the pages you read, with your own notes. You need an account for that."
+      />
     )
   }
 
@@ -37,13 +35,11 @@ export function VocabularyList() {
 
   if (vocabulary.data.length === 0) {
     return (
-      <Card className="space-y-4">
-        <p className="font-medium">No words yet</p>
-        <p className="text-muted-foreground">Save words from the pages you read.</p>
-        <Button asChild>
-          <Link href="/dashboard/history">Open history</Link>
-        </Button>
-      </Card>
+      <EmptyState
+        title="No words yet"
+        message="Save words from the pages you read."
+        action={{ href: '/dashboard/history', label: 'Open history' }}
+      />
     )
   }
 

@@ -106,6 +106,18 @@ describe('VocabularyWordView', () => {
     )
   })
 
+  it('asks a guest to sign in instead of showing an error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ detail: 'Sign in to continue.' }, { status: 401 }))
+    )
+    renderWithProviders(<VocabularyWordView id={4} />)
+
+    expect(await screen.findByText('Sign in to open this word')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('says so when the word is not yours or is gone', async () => {
     vi.stubGlobal(
       'fetch',

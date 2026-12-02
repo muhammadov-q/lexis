@@ -63,10 +63,12 @@ run_step "Lint" "npm run lint:fix" npm run lint
 run_step "Formatting" "npm run format" npm run format:check
 run_step "Type check" "npm run type-check" npm run type-check
 run_step "Unit tests" "npm test" npm test
+run_step "Build" "npm run build" npm run build
 
 print_header "ALL CHECKS PASSED ✓"
 echo -e "$AUDIT_SUMMARY"
 echo -e "${GREEN}✓ Lint + format${NC}"
 echo -e "${GREEN}✓ Type check${NC}"
 echo -e "${GREEN}✓ Unit tests${NC}"
+echo -e "${GREEN}✓ Production build${NC}"
 echo ""

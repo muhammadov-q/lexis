@@ -1,10 +1,11 @@
 'use client'
 
-import { CircleAlertIcon, CopyIcon } from 'lucide-react'
+import { CopyIcon } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import type { PhoneLinkStatus } from '@/hooks/use-phone-link'
 import { captureUrl } from '@/lib/capture-url'
+import { ErrorNotice } from '@/components/error-notice'
 import { Annotation } from '@/components/ui/annotation'
 import { Button } from '@/components/ui/button'
 import {
@@ -171,13 +172,7 @@ function Problem({
 }) {
   return (
     <div className="space-y-6">
-      <div role="alert" className="flex gap-3 rounded-xl bg-muted p-5">
-        <CircleAlertIcon className="mt-0.5 size-5 shrink-0 text-foreground" />
-        <div className="space-y-1">
-          <p className="font-medium">{title}</p>
-          <p className="text-sm text-muted-foreground">{message}</p>
-        </div>
-      </div>
+      <ErrorNotice title={title} message={message} />
       {action && <Button onClick={onAction}>{action}</Button>}
     </div>
   )

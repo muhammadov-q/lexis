@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { getCurrentUser, signIn, signOut, signUp, type User } from '@/lib/api/auth'
-import { ApiError } from '@/lib/api/client'
+import { isUnauthorized } from '@/lib/api/client'
 
 export const CURRENT_USER_KEY = ['auth', 'me'] as const
 
@@ -14,7 +14,7 @@ export function useCurrentUser() {
       try {
         return await getCurrentUser(signal)
       } catch (error) {
-        if (error instanceof ApiError && error.status === 401) return null
+        if (isUnauthorized(error)) return null
         throw error
       }
     },

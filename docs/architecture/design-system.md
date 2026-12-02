@@ -4,14 +4,15 @@ The look of the web app: dark by default with a matching light mode, flat panels
 
 ## Colour
 
-| Role          | Dark      | Light     | Use                                                               |
-| ------------- | --------- | --------- | ----------------------------------------------------------------- |
-| Canvas        | `#000000` | `#f4f4f4` | Page background.                                                  |
-| Panel         | `#161616` | `#ffffff` | Cards.                                                            |
-| Muted surface | `#1f1f1f` | `#ebebeb` | Inputs, the account card, rows inside cards.                      |
-| Text          | `#ffffff` | `#0e0e0e` | Headlines and body.                                               |
-| Muted text    | `#a3a3a3` | `#5c5c5c` | Descriptions and labels.                                          |
-| Lime          | `#e6ff5c` | `#e6ff5c` | Primary buttons, the current page in the sidebar and status dots. |
+| Role          | Dark      | Light     | Use                                                           |
+| ------------- | --------- | --------- | ------------------------------------------------------------- |
+| Canvas        | `#000000` | `#f4f4f4` | Page background.                                              |
+| Panel         | `#161616` | `#ffffff` | Cards.                                                        |
+| Muted surface | `#1f1f1f` | `#ebebeb` | Inputs, the account card, rows inside cards.                  |
+| Text          | `#ffffff` | `#0e0e0e` | Headlines and body.                                           |
+| Muted text    | `#a3a3a3` | `#5c5c5c` | Descriptions and labels.                                      |
+| Lime          | `#e6ff5c` | `#e6ff5c` | Primary buttons and the current page in the sidebar.          |
+| Signal        | `#e6ff5c` | `#9db400` | Status dots. Darker in light mode, so the dot shows on white. |
 
 Lime is the only accent. Errors use an icon, wording and a muted surface rather than red.
 
@@ -28,4 +29,4 @@ Schibsted Grotesk for everything, JetBrains Mono for technical labels, sizes and
 ## Layout
 
 - The dashboard pages share a sidebar: the app's pages at the top; Docs, Source, the theme switch and the account card at the bottom. Guests see Sign in in place of the account card. Docs and Source are for the team, not for people reading pages, so they stay small.
-- Collapsed, the sidebar shows icons with their names on hover, and `T4` in place of the name. Below 1024px it is always collapsed.
+- Collapsed, the sidebar shows icons with their names on hover, and the Λ of Λέξις in place of the name. Below 1024px it is always collapsed.

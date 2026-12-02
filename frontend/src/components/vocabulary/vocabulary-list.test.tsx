@@ -57,6 +57,7 @@ describe('VocabularyList', () => {
     renderWithProviders(<VocabularyList />)
 
     expect(await screen.findByText('Sign in to keep a vocabulary')).toBeInTheDocument()
+    expect(screen.getByText(/Save words from the pages you read/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
   })
 

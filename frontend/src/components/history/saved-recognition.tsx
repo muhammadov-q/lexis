@@ -1,9 +1,9 @@
 'use client'
 
-import { ArrowLeftIcon } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
+import { SignInPrompt } from '@/components/empty-state'
 import { ErrorNotice } from '@/components/error-notice'
+import { DetailHeader } from '@/components/page-header'
 import { RecognitionResult } from '@/components/recognition/recognition-result'
 import { Transcript } from '@/components/transcript/transcript'
 import { PageScan } from '@/components/transcript/page-scan'
@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRecognition } from '@/hooks/use-recognitions'
 import { useWordSelection } from '@/hooks/use-word-selection'
+import { isUnauthorized } from '@/lib/api/client'
 import { recognitionImageUrl, type Recognition } from '@/lib/api/recognitions'
 import { formatDateTime } from '@/lib/format'
 
@@ -19,32 +20,25 @@ export function SavedRecognition({ id, word = null }: { id: number; word?: numbe
 
   return (
     <>
-      <div className="mb-6 space-y-2">
-        <Link
-          href="/dashboard/history"
-          className="inline-flex items-center gap-2 rounded-lg text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeftIcon className="size-4" aria-hidden="true" />
-          History
-        </Link>
-
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight">
-            {query.isSuccess ? query.data.filename || 'Untitled page' : 'Result'}
-          </h1>
-          {query.isSuccess && (
-            <p className="text-muted-foreground">Read on {formatDateTime(query.data.created_at)}</p>
-          )}
-        </div>
-      </div>
+      <DetailHeader
+        back={{ href: '/dashboard/history', label: 'History' }}
+        title={query.isSuccess ? query.data.filename || 'Untitled page' : 'Result'}
+        meta={query.isSuccess ? `Read on ${formatDateTime(query.data.created_at)}` : undefined}
+      />
 
       {query.isPending && <SavedRecognitionSkeleton />}
 
-      {query.isError && (
-        <Card>
-          <ErrorNotice title="Could not open this result" message={query.error.message} />
-        </Card>
-      )}
+      {query.isError &&
+        (isUnauthorized(query.error) ? (
+          <SignInPrompt
+            title="Sign in to open this result"
+            message="This result is saved to an account. Sign in to open it."
+          />
+        ) : (
+          <Card>
+            <ErrorNotice title="Could not open this result" message={query.error.message} />
+          </Card>
+        ))}
 
       {query.isSuccess && <SavedReading key={query.data.id} recognition={query.data} word={word} />}
     </>
