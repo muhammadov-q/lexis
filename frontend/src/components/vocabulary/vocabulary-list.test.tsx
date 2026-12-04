@@ -112,6 +112,22 @@ describe('VocabularyList', () => {
       expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
     })
 
+    it('does not bring back the last search after clearing it', async () => {
+      const fetch = stubSearch({ εστι: [esti] })
+      const { user, search } = await renderAndSearch('εστι')
+      expect(await screen.findByText('1 of 2 words')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Clear' }))
+      await user.type(search, 'x')
+
+      expect(await screen.findByText('No words match “x”')).toBeInTheDocument()
+      const searches = fetch.mock.calls.map(([url]) => url).filter((url) => url.includes('?q='))
+      expect(searches).toEqual([
+        `/api/vocabulary?q=${encodeURIComponent('εστι')}`,
+        '/api/vocabulary?q=x',
+      ])
+    })
+
     it('says why the search failed', async () => {
       stubSearch({
         εστι: Response.json({ detail: 'The backend is not reachable.' }, { status: 502 }),

@@ -20,8 +20,9 @@ const SEARCH_DELAY_MS = 250
 export function VocabularyList() {
   const vocabulary = useVocabulary()
   const [query, setQuery] = useState('')
-  const typed = useDebouncedValue(query.trim(), SEARCH_DELAY_MS)
-  const term = query.trim() ? typed : ''
+  const trimmed = query.trim()
+  const typed = useDebouncedValue(trimmed, trimmed ? SEARCH_DELAY_MS : 0)
+  const term = trimmed ? typed : ''
   const search = useVocabularySearch(term)
   const searchRef = useRef<HTMLInputElement>(null)
 

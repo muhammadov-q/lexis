@@ -56,6 +56,7 @@ test('notes a word in the word panel, finds it in the vocabulary and removes it'
   await page.getByRole('button', { name: 'Clear search' }).click()
   await expect(search).toHaveValue('')
   await search.fill('word of the PAGE')
+  await expect(page.getByRole('status')).toHaveText('1 of 1 word')
   await page.getByRole('list', { name: 'Saved words' }).getByRole('link', { name: text }).click()
   await page.getByRole('button', { name: 'Remove word' }).click()
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
