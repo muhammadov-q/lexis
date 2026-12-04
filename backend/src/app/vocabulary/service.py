@@ -32,11 +32,9 @@ def _is_punctuation(char: str) -> bool:
 
 
 def fold(text: str) -> str:
-    """Lower case without accents or breathings, so "εστι" finds "ἐστί"."""
-    bare = "".join(
+    return "".join(
         char for char in unicodedata.normalize("NFD", text) if not _is_diacritic(char)
-    )
-    return bare.casefold()
+    ).casefold()
 
 
 def _is_diacritic(char: str) -> bool:
