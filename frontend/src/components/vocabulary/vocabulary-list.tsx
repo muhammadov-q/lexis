@@ -1,30 +1,22 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef, useState } from 'react'
-import { EmptyState, SignInPrompt } from '@/components/empty-state'
+import { EmptyState, NoMatches, SignInPrompt } from '@/components/empty-state'
 import { ErrorNotice } from '@/components/error-notice'
 import { SearchInput } from '@/components/search-input'
 import { Annotation } from '@/components/ui/annotation'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Chip } from '@/components/ui/chip'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { useSearch } from '@/hooks/use-search'
 import { useVocabulary, useVocabularySearch } from '@/hooks/use-vocabulary'
 import { isUnauthorized } from '@/lib/api/client'
 import type { VocabularyWord } from '@/lib/api/vocabulary'
 
-const SEARCH_DELAY_MS = 250
-
 export function VocabularyList() {
   const vocabulary = useVocabulary()
-  const [query, setQuery] = useState('')
-  const trimmed = query.trim()
-  const typed = useDebouncedValue(trimmed, trimmed ? SEARCH_DELAY_MS : 0)
-  const term = trimmed ? typed : ''
-  const search = useVocabularySearch(term)
-  const searchRef = useRef<HTMLInputElement>(null)
+  const { query, setQuery, term, inputRef, clear } = useSearch()
+  const results = useVocabularySearch(term)
 
   if (vocabulary.isPending) return <VocabularySkeleton />
 
@@ -56,23 +48,18 @@ export function VocabularyList() {
   }
 
   const total = vocabulary.data.length
-  const found = term ? search.data : undefined
+  const found = term ? results.data : undefined
   const words = found ?? vocabulary.data
-
-  function clearSearch() {
-    setQuery('')
-    searchRef.current?.focus()
-  }
 
   return (
     <Card className="space-y-6">
       <SearchInput
-        ref={searchRef}
+        ref={inputRef}
         aria-label="Search your words"
         placeholder="Word, translation or note"
         value={query}
         onValueChange={setQuery}
-        onClear={clearSearch}
+        onClear={clear}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -83,18 +70,14 @@ export function VocabularyList() {
         <Chip>Machine translations</Chip>
       </div>
 
-      {search.isError ? (
-        <ErrorNotice title="Could not search your vocabulary" message={search.error.message} />
+      {results.isError ? (
+        <ErrorNotice title="Could not search your vocabulary" message={results.error.message} />
       ) : words.length === 0 ? (
-        <div className="space-y-4 rounded-xl bg-muted p-5">
-          <div className="space-y-1">
-            <p className="font-medium break-words">No words match “{term}”</p>
-            <p className="text-sm text-muted-foreground">
-              Search looks at the word, its translation, its dictionary form and your note.
-            </p>
-          </div>
-          <Button onClick={clearSearch}>Clear search</Button>
-        </div>
+        <NoMatches
+          title={`No words match “${term}”`}
+          message="Search looks at the word, its translation, its dictionary form and your note."
+          onClear={clear}
+        />
       ) : (
         <ul aria-label="Saved words" className="space-y-2">
           {words.map((word) => (

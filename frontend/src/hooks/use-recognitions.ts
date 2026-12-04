@@ -1,10 +1,15 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { User } from '@/lib/api/auth'
 import { ApiError } from '@/lib/api/client'
 import { predictPage, type Prediction } from '@/lib/api/predict'
-import { getRecognition, listRecognitions, recognizePage } from '@/lib/api/recognitions'
+import {
+  getRecognition,
+  listRecognitions,
+  recognizePage,
+  searchRecognitions,
+} from '@/lib/api/recognitions'
 import { CURRENT_USER_KEY } from './use-auth'
 
 export const RECOGNITIONS_KEY = ['recognitions'] as const
@@ -57,6 +62,17 @@ export function useRecognitions() {
   return useQuery({
     queryKey: RECOGNITIONS_KEY,
     queryFn: ({ signal }) => listRecognitions(signal),
+    retry: false,
+  })
+}
+
+export function useRecognitionSearch(query: string) {
+  return useQuery({
+    queryKey: [...RECOGNITIONS_KEY, 'search', query],
+    queryFn: ({ signal }) => searchRecognitions(query, signal),
+    enabled: query !== '',
+    placeholderData: keepPreviousData,
+    gcTime: 0,
     retry: false,
   })
 }

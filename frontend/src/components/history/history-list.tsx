@@ -1,19 +1,23 @@
 'use client'
 
 import Link from 'next/link'
-import { EmptyState, SignInPrompt } from '@/components/empty-state'
+import { EmptyState, NoMatches, SignInPrompt } from '@/components/empty-state'
 import { ErrorNotice } from '@/components/error-notice'
+import { SearchInput } from '@/components/search-input'
 import { Annotation } from '@/components/ui/annotation'
 import { Card } from '@/components/ui/card'
 import { Chip } from '@/components/ui/chip'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useRecognitions } from '@/hooks/use-recognitions'
+import { useRecognitionSearch, useRecognitions } from '@/hooks/use-recognitions'
+import { useSearch } from '@/hooks/use-search'
 import { isUnauthorized } from '@/lib/api/client'
 import { formatDateTime } from '@/lib/format'
 import { readText } from '@/lib/words'
 
 export function HistoryList() {
   const history = useRecognitions()
+  const { query, setQuery, term, inputRef, clear } = useSearch()
+  const results = useRecognitionSearch(term)
 
   if (history.isPending) return <HistorySkeleton />
 
@@ -44,37 +48,61 @@ export function HistoryList() {
     )
   }
 
-  const count = history.data.length
+  const total = history.data.length
+  const found = term ? results.data : undefined
+  const recognitions = found ?? history.data
 
   return (
     <Card className="space-y-6">
+      <SearchInput
+        ref={inputRef}
+        aria-label="Search your history"
+        placeholder="File name, word or translation"
+        value={query}
+        onValueChange={setQuery}
+        onClear={clear}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-medium">
-          {count} {count === 1 ? 'result' : 'results'}
+        <p role="status" className="font-medium">
+          {found && `${found.length} of `}
+          {total} {total === 1 ? 'result' : 'results'}
         </p>
         <Chip>Machine output</Chip>
       </div>
 
-      <ul aria-label="Past results" className="space-y-2">
-        {history.data.map((recognition) => (
-          <li key={recognition.id}>
-            <Link
-              href={`/dashboard/history/${recognition.id}`}
-              className="flex items-center justify-between gap-4 rounded-xl bg-muted px-4 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="min-w-0 space-y-0.5">
-                <span className="block truncate font-medium">
-                  {recognition.filename || 'Untitled page'}
+      {results.isError ? (
+        <ErrorNotice title="Could not search your history" message={results.error.message} />
+      ) : recognitions.length === 0 ? (
+        <NoMatches
+          title={`No results match “${term}”`}
+          message="Search looks at the file name, the words read and their translations."
+          onClear={clear}
+        />
+      ) : (
+        <ul aria-label="Past results" className="space-y-2">
+          {recognitions.map((recognition) => (
+            <li key={recognition.id}>
+              <Link
+                href={`/dashboard/history/${recognition.id}`}
+                className="flex items-center justify-between gap-4 rounded-xl bg-muted px-4 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="min-w-0 space-y-0.5">
+                  <span className="block truncate font-medium">
+                    {recognition.filename || 'Untitled page'}
+                  </span>
+                  <Annotation className="block">
+                    {formatDateTime(recognition.created_at)}
+                  </Annotation>
                 </span>
-                <Annotation className="block">{formatDateTime(recognition.created_at)}</Annotation>
-              </span>
-              <span className="max-w-[50%] shrink-0 truncate font-greek text-lg font-medium">
-                {readText(recognition.predictions) || 'No words'}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <span className="max-w-[50%] shrink-0 truncate font-greek text-lg font-medium">
+                  {readText(recognition.predictions) || 'No words'}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   )
 }
@@ -82,6 +110,7 @@ export function HistoryList() {
 function HistorySkeleton() {
   return (
     <Card aria-hidden className="space-y-6">
+      <Skeleton className="h-11 rounded-xl" />
       <div className="flex items-center justify-between">
         <Skeleton className="h-5 w-24" />
         <Skeleton className="h-6 w-28" />

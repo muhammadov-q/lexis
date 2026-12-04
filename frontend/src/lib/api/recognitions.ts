@@ -2,6 +2,8 @@ import { API_URL, apiRequest } from './client'
 import type { paths } from './schema'
 
 type CreateOperation = paths['/recognitions']['post']
+type ListOperation = paths['/recognitions']['get']
+type SearchParams = Required<NonNullable<ListOperation['parameters']['query']>>
 type RecognitionForm = NonNullable<CreateOperation['requestBody']>['content']['multipart/form-data']
 
 export type Recognition = CreateOperation['responses'][201]['content']['application/json']
@@ -28,6 +30,14 @@ export function listRecognitions(signal?: AbortSignal): Promise<Recognition[]> {
   return apiRequest<Recognition[]>('/recognitions', {
     signal,
     fallback: 'Could not load your history.',
+  })
+}
+
+export function searchRecognitions(query: string, signal?: AbortSignal): Promise<Recognition[]> {
+  const params: SearchParams = { q: query }
+  return apiRequest<Recognition[]>(`/recognitions?${new URLSearchParams(params)}`, {
+    signal,
+    fallback: 'Could not search your history.',
   })
 }
 

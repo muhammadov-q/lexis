@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeRecognition } from '@/test/recognitions'
 import { renderWithProviders } from '@/test/render'
@@ -33,6 +34,47 @@ describe('HistoryList', () => {
     expect(oldest).toHaveTextContent('No words')
     expect(screen.getByText('2 results')).toBeInTheDocument()
     expect(screen.getByText('Machine output')).toBeInTheDocument()
+  })
+
+  describe('search', () => {
+    const folio = makeRecognition({ id: 2, filename: 'folio-2r.png' })
+    const sample = makeRecognition({ id: 1, filename: 'sample.png' })
+
+    async function renderAndSearch(query: string, found: unknown[]) {
+      const fetch = vi.fn((url: string) =>
+        Promise.resolve(Response.json(url.includes('?q=') ? found : [folio, sample]))
+      )
+      vi.stubGlobal('fetch', fetch)
+      const user = userEvent.setup()
+      renderWithProviders(<HistoryList />)
+      const search = await screen.findByRole('searchbox', { name: 'Search your history' })
+      await user.type(search, query)
+      return { fetch, user, search }
+    }
+
+    it('asks the backend and lists what it found', async () => {
+      const { fetch } = await renderAndSearch('φυσις', [folio])
+
+      expect(await screen.findByText('1 of 2 results')).toBeInTheDocument()
+      const list = screen.getByRole('list', { name: 'Past results' })
+      expect(within(list).getByRole('link')).toHaveTextContent('folio-2r.png')
+      expect(fetch).toHaveBeenLastCalledWith(
+        `/api/recognitions?q=${encodeURIComponent('φυσις')}`,
+        expect.anything()
+      )
+    })
+
+    it('says when nothing matches and offers to clear the search', async () => {
+      const { user, search } = await renderAndSearch('λογος', [])
+
+      expect(await screen.findByText('No results match “λογος”')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Clear search' }))
+
+      expect(search).toHaveValue('')
+      expect(search).toHaveFocus()
+      const list = screen.getByRole('list', { name: 'Past results' })
+      expect(within(list).getAllByRole('link')).toHaveLength(2)
+    })
   })
 
   it('shows placeholder rows while the history loads', () => {

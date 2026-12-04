@@ -5,6 +5,7 @@ import {
   listRecognitions,
   recognitionImageUrl,
   recognizePage,
+  searchRecognitions,
 } from './recognitions'
 
 afterEach(() => {
@@ -52,6 +53,13 @@ describe('recognitions API', () => {
     await expect(listRecognitions()).resolves.toHaveLength(1)
     expect(call(fetch)[0]).toBe('/api/recognitions')
     expect(call(fetch)[1].method).toBe('GET')
+  })
+
+  it('searches the history', async () => {
+    const fetch = stubFetch([makeRecognition()])
+
+    await expect(searchRecognitions('φυσις folio')).resolves.toHaveLength(1)
+    expect(call(fetch)[0]).toBe(`/api/recognitions?q=${encodeURIComponent('φυσις')}+folio`)
   })
 
   it('gets one result by id', async () => {
