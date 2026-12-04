@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 from app.recognitions.repository import RecognitionRepository
 from app.recognitions.service import RecognitionNotFound
+from app.search import matches
 from app.vocabulary.models import VocabularyWord
 from app.vocabulary.repository import VocabularyRepository
 
@@ -31,30 +32,9 @@ def _is_punctuation(char: str) -> bool:
     return char.isspace() or unicodedata.category(char).startswith("P")
 
 
-def fold(text: str) -> str:
-    return "".join(
-        char for char in unicodedata.normalize("NFD", text) if not _is_diacritic(char)
-    ).casefold()
-
-
-def _is_diacritic(char: str) -> bool:
-    category = unicodedata.category(char)
-    return category.startswith("M") or category == "Sk"
-
-
-def _matches(word: VocabularyWord, terms: list[str]) -> bool:
+def _fields(word: VocabularyWord) -> list[str | None]:
     gloss = word.gloss or {}
-    text = fold(
-        "\n".join(
-            [
-                word.word,
-                gloss.get("lemma") or "",
-                gloss.get("translation") or "",
-                word.note,
-            ]
-        )
-    )
-    return all(term in text for term in terms)
+    return [word.word, gloss.get("lemma"), gloss.get("translation"), word.note]
 
 
 class VocabularyService:
@@ -97,8 +77,7 @@ class VocabularyService:
 
     def words(self, user_id: int, query: str = "") -> list[VocabularyWord]:
         words = self._words.list_for_user(user_id)
-        terms = fold(query).split()
-        return [word for word in words if _matches(word, terms)]
+        return [word for word in words if matches(_fields(word), query)]
 
     def get(self, user_id: int, word_id: int) -> VocabularyWord:
         word = self._words.get_for_user(user_id, word_id)

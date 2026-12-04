@@ -5,12 +5,8 @@ from app.auth.router import ERROR_401
 from app.main import app
 from app.prediction import get_predictor
 from app.recognitions.router import ERROR_404 as RESULT_NOT_FOUND
-from app.vocabulary.router import (
-    ERROR_404,
-    ERROR_409,
-    MAX_NOTE_LENGTH,
-    MAX_QUERY_LENGTH,
-)
+from app.search import MAX_QUERY_LENGTH
+from app.vocabulary.router import ERROR_404, ERROR_409, MAX_NOTE_LENGTH
 from ml.predictor import AbstractPredictor, Prediction
 from ml.translator import Gloss
 

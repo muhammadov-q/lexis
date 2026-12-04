@@ -5,6 +5,7 @@ from app.auth.router import ERROR_401
 from app.main import app
 from app.prediction import get_predictor
 from app.recognitions.router import ERROR_404
+from app.search import MAX_QUERY_LENGTH
 from ml.predictor import AbstractPredictor, Prediction
 
 
@@ -121,3 +122,16 @@ def test_a_page_the_model_cannot_read_is_422_and_not_saved(ada):
     assert response.status_code == 422
     assert response.json() == {"detail": "Impossible to decode image"}
     assert ada.get("/recognitions").json() == []
+
+
+def test_results_can_be_searched(ada):
+    saved = recognize(ada).json()
+
+    assert ada.get("/recognitions", params={"q": "FOLIO"}).json() == [saved]
+    assert ada.get("/recognitions", params={"q": "λογος"}).json() == []
+
+
+def test_a_search_has_a_length_limit(ada):
+    response = ada.get("/recognitions", params={"q": "x" * (MAX_QUERY_LENGTH + 1)})
+
+    assert response.status_code == 422

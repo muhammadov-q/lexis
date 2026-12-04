@@ -10,7 +10,6 @@ from app.vocabulary.service import (
     NotAWord,
     VocabularyService,
     VocabularyWordNotFound,
-    fold,
     headword,
 )
 
@@ -129,23 +128,6 @@ def test_someone_elses_word_is_not_found(service, ada, bob, page):
         with pytest.raises(VocabularyWordNotFound):
             action()
     assert service.get(ada, word.id).note == ""
-
-
-@pytest.mark.parametrize(
-    ("text", "folded"),
-    [
-        ("ἐστί", "εστι"),
-        ("Ἡμέρᾳ", "ημερα"),
-        ("προϊών", "προιων"),
-        ("ΛΟΓΟΣ", "λογοσ"),
-        ("λόγος", "λογοσ"),
-        ("κατ᾽", "κατ"),
-        ("να´", "να"),
-        ("Café", "cafe"),
-    ],
-)
-def test_fold_drops_case_accents_and_breathings(text, folded):
-    assert fold(text) == folded
 
 
 @pytest.mark.parametrize(

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from app.prediction import PredictionItem, get_predictor
 from app.recognitions.models import Recognition
 from app.recognitions.repository import RecognitionRepository
 from app.recognitions.service import RecognitionService
+from app.search import MAX_QUERY_LENGTH
 from app.uploads import (
     ERROR_415_PAGE,
     PAGE_TYPES,
@@ -82,9 +83,21 @@ def create_recognition(
     return RecognitionResponse.of(recognition)
 
 
+SearchQuery = Annotated[
+    str,
+    Query(
+        max_length=MAX_QUERY_LENGTH,
+        description="Only results whose file name, words or translations "
+        "contain every term. Case, accents and breathings are ignored.",
+    ),
+]
+
+
 @router.get("")
-def list_recognitions(user: CurrentUser, service: Service) -> list[RecognitionResponse]:
-    return [RecognitionResponse.of(r) for r in service.history(user.id)]
+def list_recognitions(
+    user: CurrentUser, service: Service, q: SearchQuery = ""
+) -> list[RecognitionResponse]:
+    return [RecognitionResponse.of(r) for r in service.history(user.id, q)]
 
 
 @router.get("/{recognition_id}", responses=NOT_FOUND)

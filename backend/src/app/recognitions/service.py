@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from app.prediction import PredictionItem
 from app.recognitions.models import Recognition
 from app.recognitions.repository import RecognitionRepository
+from app.search import matches
 from app.uploads import ImageUpload
 from ml import AbstractPredictor
 
@@ -12,6 +13,19 @@ MAX_FILENAME_LENGTH = 255
 
 class RecognitionNotFound(Exception):
     pass
+
+
+def _fields(recognition: Recognition) -> list[str | None]:
+    fields: list[str | None] = [recognition.filename]
+    for word in recognition.predictions:
+        gloss = word.get("gloss") or {}
+        fields += [
+            word.get("text"),
+            gloss.get("lemma"),
+            gloss.get("translation"),
+            word.get("line_translation"),
+        ]
+    return fields
 
 
 class RecognitionService:
@@ -39,8 +53,9 @@ class RecognitionService:
             )
         )
 
-    def history(self, user_id: int) -> list[Recognition]:
-        return self._repository.list_for_user(user_id)
+    def history(self, user_id: int, query: str = "") -> list[Recognition]:
+        results = self._repository.list_for_user(user_id)
+        return [r for r in results if matches(_fields(r), query)]
 
     def get(self, user_id: int, recognition_id: int) -> Recognition:
         recognition = self._repository.get_for_user(user_id, recognition_id)

@@ -10,6 +10,7 @@ from app.auth.router import NOT_SIGNED_IN, CurrentUser
 from app.db import get_db
 from app.prediction import GlossResponse
 from app.recognitions.repository import RecognitionRepository
+from app.search import MAX_QUERY_LENGTH
 from app.uploads import ErrorResponse
 from app.vocabulary.models import VocabularyWord
 from app.vocabulary.repository import VocabularyRepository, WordAlreadySaved
@@ -19,7 +20,6 @@ ERROR_404 = "This word is not in your vocabulary."
 ERROR_409 = "This word is already in your vocabulary."
 
 MAX_NOTE_LENGTH = 2000
-MAX_QUERY_LENGTH = 200
 
 NOT_FOUND: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorResponse, "description": "Not one of your words"}

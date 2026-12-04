@@ -6,6 +6,7 @@ from app.recognitions.repository import RecognitionRepository
 from app.recognitions.service import RecognitionNotFound, RecognitionService
 from app.uploads import ImageUpload
 from ml.predictor import AbstractPredictor, DummyPredictor, Prediction
+from ml.translator import Gloss
 
 PAGE = ImageUpload(content=b"png bytes", content_type="image/png", filename="1r.png")
 NOON = datetime(2026, 10, 15, 12, 0, tzinfo=UTC)
@@ -18,6 +19,23 @@ class UnreadablePredictor(AbstractPredictor):
 
     def predict(self, image: bytes) -> list[Prediction]:
         raise ValueError("Impossible to decode image")
+
+
+class GreekPredictor(AbstractPredictor):
+    @property
+    def model_version(self) -> str:
+        return "greek"
+
+    def predict(self, image: bytes) -> list[Prediction]:
+        return [
+            Prediction(
+                "Φύσις",
+                {"Φύσις": 0.9},
+                (1, 2, 3, 4),
+                gloss=Gloss(lemma="φύσις", translation="nature", definition="noun"),
+                line_translation="Nature is a power",
+            )
+        ]
 
 
 @pytest.fixture
@@ -81,3 +99,31 @@ def test_long_filenames_are_shortened(service, ada):
     upload = ImageUpload(content=b"x", content_type="image/png", filename="a" * 300)
 
     assert len(service.recognize(ada, upload, DummyPredictor()).filename) == 255
+
+
+@pytest.mark.parametrize(
+    ("query", "found"),
+    [
+        ("", ["folio-1r.png", "1r.png"]),
+        ("φυσισ", ["folio-1r.png"]),
+        ("NATURE", ["folio-1r.png"]),
+        ("power", ["folio-1r.png"]),
+        ("folio", ["folio-1r.png"]),
+        ("2 5", ["1r.png"]),
+        ("λογος", []),
+    ],
+)
+def test_results_can_be_searched(service, ada, query, found):
+    service.recognize(ada, PAGE, DummyPredictor())
+    folio = ImageUpload(
+        content=b"png", content_type="image/png", filename="folio-1r.png"
+    )
+    service.recognize(ada, folio, GreekPredictor())
+
+    assert [r.filename for r in service.history(ada, query)] == found
+
+
+def test_a_search_only_finds_your_own_results(service, ada, bob):
+    service.recognize(ada, PAGE, DummyPredictor())
+
+    assert service.history(bob, "1r") == []

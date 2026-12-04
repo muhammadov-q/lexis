@@ -1,0 +1,21 @@
+meta {
+  name: Recognitions - search without accents
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/recognitions?q=επιλυσεις
+  body: none
+  auth: none
+}
+
+params:query {
+  q: επιλυσεις
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 1
+  res.body[0].model_version: eq eparchos-6791
+}

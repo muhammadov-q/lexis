@@ -810,7 +810,10 @@ export interface operations {
     };
     list_recognitions_recognitions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only results whose file name, words or translations contain every term. Case, accents and breathings are ignored. */
+                q?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -833,6 +836,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
