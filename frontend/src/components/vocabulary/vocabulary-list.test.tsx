@@ -62,6 +62,10 @@ describe('VocabularyList', () => {
       return fetch
     }
 
+    function searchesOf(fetch: ReturnType<typeof stubSearch>) {
+      return fetch.mock.calls.map(([url]) => url).filter((url) => url.includes('?q='))
+    }
+
     async function renderAndSearch(query: string) {
       const user = userEvent.setup()
       renderWithProviders(<VocabularyList />)
@@ -78,8 +82,7 @@ describe('VocabularyList', () => {
       const list = screen.getByRole('list', { name: 'Saved words' })
       expect(within(list).getAllByRole('link')).toHaveLength(1)
       expect(within(list).getByRole('link')).toHaveTextContent('ἐστί')
-      const searches = fetch.mock.calls.map(([url]) => url).filter((url) => url.includes('?q='))
-      expect(searches).toEqual([`/api/vocabulary?q=${encodeURIComponent('εστι')}`])
+      expect(searchesOf(fetch)).toEqual([`/api/vocabulary?q=${encodeURIComponent('εστι')}`])
     })
 
     it('says when nothing matches and offers to clear the search', async () => {
@@ -121,8 +124,7 @@ describe('VocabularyList', () => {
       await user.type(search, 'x')
 
       expect(await screen.findByText('No words match “x”')).toBeInTheDocument()
-      const searches = fetch.mock.calls.map(([url]) => url).filter((url) => url.includes('?q='))
-      expect(searches).toEqual([
+      expect(searchesOf(fetch)).toEqual([
         `/api/vocabulary?q=${encodeURIComponent('εστι')}`,
         '/api/vocabulary?q=x',
       ])

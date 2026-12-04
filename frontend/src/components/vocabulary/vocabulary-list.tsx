@@ -83,7 +83,7 @@ export function VocabularyList() {
         <Chip>Machine translations</Chip>
       </div>
 
-      {term && search.isError ? (
+      {search.isError ? (
         <ErrorNotice title="Could not search your vocabulary" message={search.error.message} />
       ) : words.length === 0 ? (
         <div className="space-y-4 rounded-xl bg-muted p-5">
