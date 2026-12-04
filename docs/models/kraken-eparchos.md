@@ -48,6 +48,11 @@ The word benchmark ([[ml/benchmark]]) on the same 24 test pages, end to end thro
 | Word boundaries in the text, F1 | 95.2% (94.0 to 96.3)   | 94.8% (93.7 to 95.9) |
 | Right word in the right box     | 60.1% (54.8 to 64.8)   | 63.3% (59.0 to 67.1) |
 | Character error rate            | 8.0% (6.9 to 9.3)      | 7.9% (6.7 to 9.2)    |
+| Word error rate                 | 33.8% (29.7 to 38.1)   | 34.2% (30.2 to 38.3) |
+| Character error rate per line   | 8.5% (7.3 to 9.7)      | 8.0% (6.8 to 9.4)    |
+| Word error rate per line        | 34.0% (30.0 to 38.3)   | 34.4% (30.4 to 38.6) |
+
+Line against word recognition: with the true lines, the rates per line match the line evaluation above (8.0% and 34.4% against 8.1% and 34.5%), and the lines kraken finds itself cost only half a point of CER. About two words in three are read right on their line, but 60% also get the right box, so most word errors come from the reading, not from cutting the line into words.
 
 Before the found lines were straightened (#102), the end to end numbers were 44.5% for the right word in the right box, 12.8% for the character error rate and 15.1% for merged words. About one word in twelve is still merged with a neighbour and few are split: where the scribe wrote two words together, the model reads them as one.
 

@@ -127,7 +127,8 @@ def test_reading_the_truth_scores_full_marks(data, truth_words):
     page = pages["page 1"]
     assert words["page 1"] == truth_words
     assert page.truth_words == page.matched == page.exact == 3
-    assert page.char_errors == 0
+    assert page.char_errors == page.word_errors == 0
+    assert page.line_char_errors == page.line_word_errors == 0
 
 
 def test_reading_nothing_finds_no_words(data):

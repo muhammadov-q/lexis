@@ -36,6 +36,9 @@ LABELS = {
     "boundary_recall": "Word boundaries in the text, recall",
     "exact_words": "Right word in the right box",
     "cer": "Character error rate",
+    "wer": "Word error rate",
+    "line_cer": "Character error rate per line",
+    "line_wer": "Word error rate per line",
 }
 
 
@@ -91,8 +94,8 @@ def run(
         image = (data / "image" / f"{name}.png").read_bytes()
         read = read_page(predictor, image, truth, true_lines, aligner)
         pages[name] = score_page(
-            [Word(word.text, word.box) for word in truth.words],
-            [Word(word.text, word.box) for word in read],
+            [Word(word.text, word.box, word.line) for word in truth.words],
+            [Word(word.text, word.box, word.line) for word in read],
         )
         words[name] = read
         print(f"{number}/{len(names)} {name}", file=sys.stderr)

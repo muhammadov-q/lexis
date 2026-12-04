@@ -28,6 +28,8 @@ A predicted word matches a true word when their boxes overlap with an IoU of at 
 | Word boundaries in the text | Are the spaces in the right places, whatever the boxes say. The letters of both readings are lined up without accents, case or punctuation, and the word ends are compared on the letters both have. |
 | Right word in the right box | True words matched by a box with exactly the same text, accents and punctuation included. |
 | Character error rate | Edits needed to turn the read text of the page into the true text, over the length of the true text (NFC). |
+| Word error rate | The same with whole words: words to insert, delete or swap, over the number of true words. A word is only right with exactly the same text. |
+| Error rates per line | Both rates again, line by line. A read line is paired with the true line it overlaps most, comparing the boxes around their words, best overlap first. Lines need no minimum IoU, since a tall initial can make a true line twice as high as the line read. A line left without a pair counts as all deleted or all inserted, so a line merged with another or found in the wrong place costs more here than on the page, and lines read in the wrong order cost nothing. |
 
 Each number is taken over all the words of the pages together, not as a mean of page scores. The 95% interval comes from drawing the pages again with replacement 1000 times, so it shows how much a number depends on which pages are in the split. Intervals that don't overlap mean a real difference. Intervals that do overlap don't rule one out when both runs read the same pages.
 
