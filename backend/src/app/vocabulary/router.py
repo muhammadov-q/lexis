@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -19,6 +19,7 @@ ERROR_404 = "This word is not in your vocabulary."
 ERROR_409 = "This word is already in your vocabulary."
 
 MAX_NOTE_LENGTH = 2000
+MAX_QUERY_LENGTH = 200
 
 NOT_FOUND: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorResponse, "description": "Not one of your words"}
@@ -105,9 +106,21 @@ def add_word(
     return VocabularyWordResponse.of(word)
 
 
+SearchQuery = Annotated[
+    str,
+    Query(
+        max_length=MAX_QUERY_LENGTH,
+        description="Only words whose word, translation, dictionary form or note "
+        "contains every term. Case, accents and breathings are ignored.",
+    ),
+]
+
+
 @router.get("")
-def list_words(user: CurrentUser, service: Service) -> list[VocabularyWordResponse]:
-    return [VocabularyWordResponse.of(w) for w in service.words(user.id)]
+def list_words(
+    user: CurrentUser, service: Service, q: SearchQuery = ""
+) -> list[VocabularyWordResponse]:
+    return [VocabularyWordResponse.of(w) for w in service.words(user.id, q)]
 
 
 @router.get("/{word_id}", responses=NOT_FOUND)

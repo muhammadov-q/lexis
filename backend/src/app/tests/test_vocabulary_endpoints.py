@@ -5,7 +5,12 @@ from app.auth.router import ERROR_401
 from app.main import app
 from app.prediction import get_predictor
 from app.recognitions.router import ERROR_404 as RESULT_NOT_FOUND
-from app.vocabulary.router import ERROR_404, ERROR_409, MAX_NOTE_LENGTH
+from app.vocabulary.router import (
+    ERROR_404,
+    ERROR_409,
+    MAX_NOTE_LENGTH,
+    MAX_QUERY_LENGTH,
+)
 from ml.predictor import AbstractPredictor, Prediction
 from ml.translator import Gloss
 
@@ -106,6 +111,20 @@ def test_a_note_has_a_length_limit(ada, page):
         ada.patch(f"/vocabulary/{word_id}", json={"note": too_long}).status_code == 422
     )
     assert ada.get(f"/vocabulary/{word_id}").json()["note"] == ""
+
+
+def test_words_can_be_searched(ada, page):
+    word = add(ada, page, 0).json()
+
+    assert ada.get("/vocabulary", params={"q": "φυσισ"}).json() == [word]
+    assert ada.get("/vocabulary", params={"q": "NATURE"}).json() == [word]
+    assert ada.get("/vocabulary", params={"q": "λογος"}).json() == []
+
+
+def test_a_search_has_a_length_limit(ada):
+    response = ada.get("/vocabulary", params={"q": "x" * (MAX_QUERY_LENGTH + 1)})
+
+    assert response.status_code == 422
 
 
 def test_a_removed_word_is_gone(ada, page):

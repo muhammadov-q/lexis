@@ -31,6 +31,34 @@ def _is_punctuation(char: str) -> bool:
     return char.isspace() or unicodedata.category(char).startswith("P")
 
 
+def fold(text: str) -> str:
+    """Lower case without accents or breathings, so "εστι" finds "ἐστί"."""
+    bare = "".join(
+        char for char in unicodedata.normalize("NFD", text) if not _is_diacritic(char)
+    )
+    return bare.casefold()
+
+
+def _is_diacritic(char: str) -> bool:
+    category = unicodedata.category(char)
+    return category.startswith("M") or category == "Sk"
+
+
+def _matches(word: VocabularyWord, terms: list[str]) -> bool:
+    gloss = word.gloss or {}
+    text = fold(
+        "\n".join(
+            [
+                word.word,
+                gloss.get("lemma") or "",
+                gloss.get("translation") or "",
+                word.note,
+            ]
+        )
+    )
+    return all(term in text for term in terms)
+
+
 class VocabularyService:
     def __init__(
         self,
@@ -69,8 +97,10 @@ class VocabularyService:
             )
         )
 
-    def words(self, user_id: int) -> list[VocabularyWord]:
-        return self._words.list_for_user(user_id)
+    def words(self, user_id: int, query: str = "") -> list[VocabularyWord]:
+        words = self._words.list_for_user(user_id)
+        terms = fold(query).split()
+        return [word for word in words if _matches(word, terms)]
 
     def get(self, user_id: int, word_id: int) -> VocabularyWord:
         word = self._words.get_for_user(user_id, word_id)

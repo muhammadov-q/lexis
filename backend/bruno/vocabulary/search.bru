@@ -1,0 +1,21 @@
+meta {
+  name: Vocabulary - search without accents
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/vocabulary?q=επιλυσεις
+  body: none
+  auth: none
+}
+
+params:query {
+  q: επιλυσεις
+}
+
+assert {
+  res.status: eq 200
+  res.body.length: eq 1
+  res.body[0].id: eq {{vocabularyWordId}}
+}

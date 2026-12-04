@@ -10,6 +10,7 @@ from app.vocabulary.service import (
     NotAWord,
     VocabularyService,
     VocabularyWordNotFound,
+    fold,
     headword,
 )
 
@@ -128,3 +129,50 @@ def test_someone_elses_word_is_not_found(service, ada, bob, page):
         with pytest.raises(VocabularyWordNotFound):
             action()
     assert service.get(ada, word.id).note == ""
+
+
+@pytest.mark.parametrize(
+    ("text", "folded"),
+    [
+        ("ἐστί", "εστι"),
+        ("Ἡμέρᾳ", "ημερα"),
+        ("προϊών", "προιων"),
+        ("ΛΟΓΟΣ", "λογοσ"),
+        ("λόγος", "λογοσ"),
+        ("κατ᾽", "κατ"),
+        ("να´", "να"),
+        ("Café", "cafe"),
+    ],
+)
+def test_fold_drops_case_accents_and_breathings(text, folded):
+    assert fold(text) == folded
+
+
+@pytest.mark.parametrize(
+    ("query", "found"),
+    [
+        ("", ["ἐστί", "Φύσις"]),
+        ("   ", ["ἐστί", "Φύσις"]),
+        ("εστι", ["ἐστί"]),
+        ("ΦΥΣΙΣ", ["Φύσις"]),
+        ("φυσ", ["Φύσις"]),
+        ("ειμι", ["ἐστί"]),
+        ("IS", ["ἐστί"]),
+        ("ειμι is", ["ἐστί"]),
+        ("first PAGE", ["Φύσις"]),
+        ("εστι first", []),
+        ("verb", []),
+        ("λογος", []),
+    ],
+)
+def test_words_can_be_searched(service, ada, page, query, found):
+    service.add(ada, page, 0, note="First word of the page")
+    service.add(ada, page, 1)
+
+    assert [word.word for word in service.words(ada, query)] == found
+
+
+def test_a_search_only_finds_your_own_words(service, ada, bob, page):
+    service.add(ada, page, 0)
+
+    assert service.words(bob, "φυσις") == []
