@@ -179,7 +179,7 @@ More in `docs/architecture/database.md`.
 
 ## Results history
 
-`/recognitions` reads a page like `/predict` and also saves it for the signed-in user, image included. `GET /recognitions` lists your results, newest first, and `?q=` searches their file names, words and translations like the vocabulary search below. `GET /recognitions/{id}` and `/recognitions/{id}/image` return one. The web app uses these; `/predict` stays open for the mobile app. The code is in `src/app/recognitions/`.
+`/recognitions` reads a page like `/predict` and also saves it for the signed-in user, image included. `GET /recognitions` lists your results, newest first, and `?q=` searches their file names, words and translations like the vocabulary search below. Each result found this way has `matched_word`, the index of the first word that matched, so the web app can open the page at that word. `GET /recognitions/{id}` and `/recognitions/{id}/image` return one. The web app uses these; `/predict` stays open for the mobile app. The code is in `src/app/recognitions/`.
 
 ## Vocabulary
 

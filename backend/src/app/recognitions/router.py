@@ -3,7 +3,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.auth.router import NOT_SIGNED_IN, CurrentUser
@@ -11,7 +11,7 @@ from app.db import get_db
 from app.prediction import PredictionItem, get_predictor
 from app.recognitions.models import Recognition
 from app.recognitions.repository import RecognitionRepository
-from app.recognitions.service import RecognitionService
+from app.recognitions.service import HistoryEntry, RecognitionService
 from app.search import MAX_QUERY_LENGTH
 from app.uploads import (
     ERROR_415_PAGE,
@@ -63,6 +63,20 @@ class RecognitionResponse(BaseModel):
         )
 
 
+class HistoryItem(RecognitionResponse):
+    matched_word: int | None = Field(
+        default=None,
+        description="Position in predictions of the first word that matches q",
+    )
+
+    @classmethod
+    def of_entry(cls, entry: HistoryEntry) -> "HistoryItem":
+        return cls(
+            **RecognitionResponse.of(entry.recognition).model_dump(),
+            matched_word=entry.matched_word,
+        )
+
+
 async def recognition_not_found(_request: Request, _exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": ERROR_404})
 
@@ -96,8 +110,8 @@ SearchQuery = Annotated[
 @router.get("")
 def list_recognitions(
     user: CurrentUser, service: Service, q: SearchQuery = ""
-) -> list[RecognitionResponse]:
-    return [RecognitionResponse.of(r) for r in service.history(user.id, q)]
+) -> list[HistoryItem]:
+    return [HistoryItem.of_entry(e) for e in service.history(user.id, q)]
 
 
 @router.get("/{recognition_id}", responses=NOT_FOUND)

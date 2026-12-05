@@ -1,6 +1,6 @@
 import pytest
 
-from app.search import fold, matches
+from app.search import first_match, fold, matches
 
 
 @pytest.mark.parametrize(
@@ -36,3 +36,11 @@ def test_every_term_must_be_in_one_of_the_fields(query, found):
 
 def test_a_term_does_not_match_across_two_fields():
     assert not matches(["ab", "cd"], "bc")
+
+
+def test_first_match_is_the_first_row_with_any_term():
+    rows: list[list[str | None]] = [["καὶ", None], ["ἐστί", "is"], ["φύσις", "nature"]]
+
+    assert first_match(rows, "NATURE εστι") == 1
+    assert first_match(rows, "λογος") is None
+    assert first_match(rows, "") is None

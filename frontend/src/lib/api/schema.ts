@@ -333,6 +333,27 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HistoryItem */
+        HistoryItem: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Filename */
+            filename: string;
+            /** Model Version */
+            model_version: string;
+            /** Predictions */
+            predictions: components["schemas"]["PredictionItem"][];
+            /**
+             * Matched Word
+             * @description Position in predictions of the first word that matches q
+             */
+            matched_word?: number | null;
+        };
         /** ModelResponse */
         ModelResponse: {
             /** Id */
@@ -826,7 +847,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RecognitionResponse"][];
+                    "application/json": components["schemas"]["HistoryItem"][];
                 };
             };
             /** @description No session, or it expired */

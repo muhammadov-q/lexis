@@ -34,7 +34,14 @@ class GreekPredictor(AbstractPredictor):
                 (1, 2, 3, 4),
                 gloss=Gloss(lemma="φύσις", translation="nature", definition="noun"),
                 line_translation="Nature is a power",
-            )
+            ),
+            Prediction(
+                "δύναμις",
+                {"δύναμις": 0.9},
+                (5, 2, 7, 4),
+                gloss=Gloss(lemma="δύναμις", translation="power", definition="noun"),
+                line_translation="Nature is a power",
+            ),
         ]
 
 
@@ -71,7 +78,7 @@ def test_recognize_saves_the_page_and_what_the_model_read(service, db, ada):
         "line_translation": None,
     }
     assert service.image(ada, recognition.id) == (b"png bytes", "image/png")
-    assert [r.id for r in service.history(ada)] == [recognition.id]
+    assert [e.recognition.id for e in service.history(ada)] == [recognition.id]
 
 
 def test_an_image_the_model_cannot_read_is_not_saved(service, ada):
@@ -120,10 +127,36 @@ def test_results_can_be_searched(service, ada, query, found):
     )
     service.recognize(ada, folio, GreekPredictor())
 
-    assert [r.filename for r in service.history(ada, query)] == found
+    assert [e.recognition.filename for e in service.history(ada, query)] == found
 
 
 def test_a_search_only_finds_your_own_results(service, ada, bob):
     service.recognize(ada, PAGE, DummyPredictor())
 
     assert service.history(bob, "1r") == []
+
+
+@pytest.mark.parametrize(
+    ("query", "matched_word"),
+    [("", None), ("1r", None), ("5", 1), ("0 5", 1), ("1r 0", 2)],
+)
+def test_a_search_points_at_the_first_word_that_matches(
+    service, ada, query, matched_word
+):
+    service.recognize(ada, PAGE, DummyPredictor())
+
+    [entry] = service.history(ada, query)
+
+    assert entry.matched_word == matched_word
+
+
+@pytest.mark.parametrize(
+    ("query", "matched_word"), [("nature", 0), ("power", 1), ("is", 0)]
+)
+def test_a_word_translation_wins_over_its_line_translation(
+    service, ada, query, matched_word
+):
+    folio = ImageUpload(content=b"png", content_type="image/png", filename="folio.png")
+    service.recognize(ada, folio, GreekPredictor())
+
+    assert [e.matched_word for e in service.history(ada, query)] == [matched_word]

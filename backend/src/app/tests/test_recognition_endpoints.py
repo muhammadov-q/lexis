@@ -55,7 +55,7 @@ def test_reading_a_page_saves_it_to_your_history(ada):
     assert created["predictions"][0]["probabilities"] == {"2": 1.0}
     assert created["created_at"].endswith("Z")
 
-    assert ada.get("/recognitions").json() == [created]
+    assert ada.get("/recognitions").json() == [created | {"matched_word": None}]
     assert ada.get(f"/recognitions/{created['id']}").json() == created
 
 
@@ -127,7 +127,13 @@ def test_a_page_the_model_cannot_read_is_422_and_not_saved(ada):
 def test_results_can_be_searched(ada):
     saved = recognize(ada).json()
 
-    assert ada.get("/recognitions", params={"q": "FOLIO"}).json() == [saved]
+    found = ada.get("/recognitions", params={"q": "0"}).json()
+
+    assert found == [saved | {"matched_word": 2}]
+    assert (
+        ada.get("/recognitions", params={"q": "FOLIO"}).json()[0]["matched_word"]
+        is None
+    )
     assert ada.get("/recognitions", params={"q": "λογος"}).json() == []
 
 

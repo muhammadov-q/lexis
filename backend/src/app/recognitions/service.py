@@ -1,10 +1,12 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from itertools import chain
 
 from app.prediction import PredictionItem
 from app.recognitions.models import Recognition
 from app.recognitions.repository import RecognitionRepository
-from app.search import matches
+from app.search import first_match, matches
 from app.uploads import ImageUpload
 from ml import AbstractPredictor
 
@@ -15,17 +17,18 @@ class RecognitionNotFound(Exception):
     pass
 
 
-def _fields(recognition: Recognition) -> list[str | None]:
-    fields: list[str | None] = [recognition.filename]
+@dataclass(frozen=True)
+class HistoryEntry:
+    recognition: Recognition
+    matched_word: int | None = None
+
+
+def _word_fields(recognition: Recognition) -> list[list[str | None]]:
+    rows: list[list[str | None]] = []
     for word in recognition.predictions:
         gloss = word.get("gloss") or {}
-        fields += [
-            word.get("text"),
-            gloss.get("lemma"),
-            gloss.get("translation"),
-            word.get("line_translation"),
-        ]
-    return fields
+        rows.append([word.get("text"), gloss.get("lemma"), gloss.get("translation")])
+    return rows
 
 
 class RecognitionService:
@@ -53,9 +56,17 @@ class RecognitionService:
             )
         )
 
-    def history(self, user_id: int, query: str = "") -> list[Recognition]:
-        results = self._repository.list_for_user(user_id)
-        return [r for r in results if matches(_fields(r), query)]
+    def history(self, user_id: int, query: str = "") -> list[HistoryEntry]:
+        entries = []
+        for recognition in self._repository.list_for_user(user_id):
+            words = _word_fields(recognition)
+            lines = [[word.get("line_translation")] for word in recognition.predictions]
+            if matches([recognition.filename, *chain(*words, *lines)], query):
+                match = first_match(words, query)
+                if match is None:
+                    match = first_match(lines, query)
+                entries.append(HistoryEntry(recognition, match))
+        return entries
 
     def get(self, user_id: int, recognition_id: int) -> Recognition:
         recognition = self._repository.get_for_user(user_id, recognition_id)
