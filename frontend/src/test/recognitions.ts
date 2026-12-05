@@ -14,6 +14,7 @@ export function makeRecognition(overrides: Partial<Recognition> = {}): Recogniti
         line: 0,
         gloss: { lemma: 'φύσις', translation: 'nature', definition: 'noun: nature' },
         line_translation: null,
+        corrected: false,
       },
       {
         text: 'ἐστί,',
@@ -22,6 +23,7 @@ export function makeRecognition(overrides: Partial<Recognition> = {}): Recogniti
         line: 0,
         gloss: { lemma: 'εἰμί', translation: 'is', definition: 'verb: to be' },
         line_translation: null,
+        corrected: false,
       },
       {
         text: '?',
@@ -30,6 +32,7 @@ export function makeRecognition(overrides: Partial<Recognition> = {}): Recogniti
         line: 1,
         gloss: null,
         line_translation: null,
+        corrected: false,
       },
     ],
     ...overrides,

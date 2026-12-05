@@ -13,6 +13,10 @@ class RecognitionRepository:
         self._session.commit()
         return recognition
 
+    def save(self, recognition: Recognition) -> Recognition:
+        self._session.commit()
+        return recognition
+
     def list_for_user(self, user_id: int) -> list[Recognition]:
         query = (
             select(Recognition)

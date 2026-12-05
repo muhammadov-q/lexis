@@ -48,6 +48,15 @@ class VocabularyRepository:
             )
         )
 
+    def list_for_recognition(self, recognition_id: int) -> list[VocabularyWord]:
+        return list(
+            self._session.scalars(
+                select(VocabularyWord).where(
+                    VocabularyWord.recognition_id == recognition_id
+                )
+            )
+        )
+
     def save(self, word: VocabularyWord) -> VocabularyWord:
         self._session.commit()
         return word

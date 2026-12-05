@@ -58,6 +58,7 @@ def test_predict_response_shape(client):
         "line",
         "gloss",
         "line_translation",
+        "corrected",
     }
     assert set(first["box"]) == {"x", "y", "w", "h"}
     # JSON object keys are always strings
@@ -65,6 +66,7 @@ def test_predict_response_shape(client):
     assert first["line"] == 0
     assert first["gloss"] is None
     assert first["line_translation"] is None
+    assert first["corrected"] is False
 
 
 def test_each_word_carries_its_lines_translation():

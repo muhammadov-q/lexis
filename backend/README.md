@@ -29,13 +29,15 @@ cd backend
 ML_PREDICTOR="eparchos" uv run uvicorn app.main:app --reload
 ```
 
-To read the uploaded page for real, run the `kraken` predictor. It needs the optional `ml` dependencies (kraken and torch, about 1 GB) and the recognition model in `src/ml/models/`, which git ignores. The model is fine-tuned on Eparchos and published as a release ([model card](../docs/models/kraken-eparchos.md)). A page takes about 8 seconds on a laptop CPU.
+To read the uploaded page for real, run the `kraken` predictor. It needs the optional `ml` dependencies (kraken and torch, about 1 GB) and two models in `src/ml/models/`, which git ignores: the recognition model, fine-tuned on Eparchos, and the line model of kraken 7.1, which finds the lines better on these pages than the one kraken 7.2 ships. Both are in a release ([model card](../docs/models/kraken-eparchos.md)). A page takes about 8 seconds on a laptop CPU.
 
 ```bash
 cd backend
 uv sync --extra ml
-curl -fL -o src/ml/models/kraken_eparchos.safetensors \
-  https://github.com/muhammadov-q/lexis/releases/download/model-kraken-eparchos-v1/kraken_eparchos.safetensors
+for model in kraken_eparchos.safetensors blla_7_1.mlmodel; do
+  curl -fL --create-dirs -o "src/ml/models/$model" \
+    "https://github.com/muhammadov-q/lexis/releases/download/model-kraken-eparchos-v1/$model"
+done
 ML_PREDICTOR="kraken" uv run uvicorn app.main:app --reload
 ```
 
@@ -43,7 +45,7 @@ To compare, `kraken-base` reads with the same model before fine-tuning ([model c
 
 ```bash
 cd backend
-curl -fL -o src/ml/models/ppocrv6_small.safetensors \
+curl -fL --create-dirs -o src/ml/models/ppocrv6_small.safetensors \
   https://zenodo.org/records/21788405/files/small.safetensors
 ```
 
@@ -102,6 +104,7 @@ To add a model, add its predictor to `PREDICTORS` in `src/ml/factory.py`. Give i
 | `POST /recognitions`                                             | yes     | Reads a page and saves it in your history, image included                        |
 | `GET /recognitions`                                              | yes     | Your results, newest first. `?q=` searches them                                  |
 | `GET /recognitions/{id}`, `/recognitions/{id}/image`             | yes     | One result, and its page as uploaded                                             |
+| `PUT /recognitions/{id}/lines/{line}`                            | yes     | Corrects a misread line with `{"text": "..."}`                                   |
 | `POST /vocabulary`                                               | yes     | Saves a word from one of your results, with an optional note                     |
 | `GET /vocabulary`                                                | yes     | Your words, newest first. `?q=` searches them                                    |
 | `GET`, `PATCH` (the note), `DELETE /vocabulary/{id}`             | yes     | One word                                                                         |
@@ -109,8 +112,9 @@ To add a model, add its predictor to `PREDICTORS` in `src/ml/factory.py`. Give i
 | `PUT`, `GET /capture-sessions/{id}/image`                        | no      | The phone sends its photo, the web app fetches it                                |
 
 - Pages are JPG, PNG or TIFF, up to 50 MB. `/predict` takes any image type.
-- Errors come back as `{"detail": "..."}` with a message the apps can show as it is: 400 empty file, 401 not signed in or a wrong password, 404 not yours or gone, 409 already exists, 413 too large, 415 wrong file type, 422 an unknown model, a page the model can't read or a word that isn't there, 502 the model failed. When the request itself doesn't fit the schema, the 422 has FastAPI's list of problems instead.
+- Errors come back as `{"detail": "..."}` with a message the apps can show as it is: 400 empty file, 401 not signed in or a wrong password, 404 not yours or gone, 409 already exists, 413 too large, 415 wrong file type, 422 an unknown model, a page the model can't read, a word that isn't there or a line without words, 502 the model failed. When the request itself doesn't fit the schema, the 422 has FastAPI's list of problems instead.
 - The history search looks in file names, words, their dictionary forms and translations, and line translations. The vocabulary search looks in the word, its translation, its dictionary form and your note. Both ignore case, accents and breathings (`εστι` finds `ἐστί`), and every term must match. A history result found by `q` has `matched_word`, the index of the first word that matched, so the web app can open the page at that word.
+- A line correction uses the `line` of its words. kraken lines the new text up with the page to find each word's box (forced alignment); without the kraken models the line is shared out by word length. Words you changed come back with `corrected: true` and no confidence. Words you left as they were keep what the model said, and saved vocabulary words keep pointing at their place.
 - A word is saved once, without the punctuation around it, so a second `ἐστί,` gets a 409.
 - Capture sessions and their last photo are kept in memory, so a restart drops them, and they end 30 minutes after the last photo.
 - Sign-in rules are in `docs/architecture/authentication.md`.

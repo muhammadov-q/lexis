@@ -24,7 +24,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # KrakenPredictor pulls in torch, so it stays out of the default install
-ml = ["kraken>=7.1.1,<7.2; python_version < '3.14'"]
+ml = ["kraken>=7.2,<7.3; python_version < '3.14'"]
 
 [build-system]
 requires = ["uv_build>=0.12.11,<0.13.0"]

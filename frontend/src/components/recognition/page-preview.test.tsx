@@ -15,6 +15,7 @@ const word = (text: string, box: Word['box'], line = 0): Word => ({
   line,
   gloss: null,
   line_translation: null,
+  corrected: false,
 })
 
 const words = [

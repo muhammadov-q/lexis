@@ -174,6 +174,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recognitions/{recognition_id}/lines/{line}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct Line */
+        put: operations["correct_line_recognitions__recognition_id__lines__line__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vocabulary": {
         parameters: {
             query?: never;
@@ -354,6 +371,14 @@ export interface components {
              */
             matched_word?: number | null;
         };
+        /** LineCorrection */
+        LineCorrection: {
+            /**
+             * Text
+             * @description The line as it is written on the page, words split by spaces
+             */
+            text: string;
+        };
         /** ModelResponse */
         ModelResponse: {
             /** Id */
@@ -401,6 +426,11 @@ export interface components {
             gloss: components["schemas"]["GlossResponse"] | null;
             /** Line Translation */
             line_translation: string | null;
+            /**
+             * Corrected
+             * @default false
+             */
+            corrected: boolean;
         };
         /** RecognitionResponse */
         RecognitionResponse: {
@@ -1042,6 +1072,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_line_recognitions__recognition_id__lines__line__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recognition_id: number;
+                line: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LineCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionResponse"];
+                };
+            };
+            /** @description No session, or it expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not one of your results */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No words in the line */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

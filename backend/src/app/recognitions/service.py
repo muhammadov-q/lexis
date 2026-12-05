@@ -1,19 +1,28 @@
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from itertools import chain
 
 from app.prediction import PredictionItem
+from app.recognitions.corrections import box_of, correct_words
 from app.recognitions.models import Recognition
 from app.recognitions.repository import RecognitionRepository
 from app.search import first_match, matches
 from app.uploads import ImageUpload
+from app.vocabulary.repository import VocabularyRepository
 from ml import AbstractPredictor
+from ml.aligner import AbstractAligner, around
+from ml.translator import AbstractTranslator
 
 MAX_FILENAME_LENGTH = 255
 
 
 class RecognitionNotFound(Exception):
+    pass
+
+
+class LineNotFound(Exception):
     pass
 
 
@@ -35,9 +44,11 @@ class RecognitionService:
     def __init__(
         self,
         repository: RecognitionRepository,
+        vocabulary: VocabularyRepository,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._repository = repository
+        self._vocabulary = vocabulary
         self._clock = clock
 
     def recognize(
@@ -77,3 +88,37 @@ class RecognitionService:
     def image(self, user_id: int, recognition_id: int) -> tuple[bytes, str]:
         recognition = self.get(user_id, recognition_id)
         return recognition.image, recognition.content_type
+
+    def correct_line(
+        self,
+        user_id: int,
+        recognition_id: int,
+        line: int,
+        text: str,
+        aligner: AbstractAligner,
+        translator: AbstractTranslator,
+    ) -> Recognition:
+        recognition = self.get(user_id, recognition_id)
+        words = [PredictionItem.model_validate(p) for p in recognition.predictions]
+        positions = [i for i, word in enumerate(words) if word.line == line]
+        if not positions:
+            raise LineNotFound(line)
+        texts = unicodedata.normalize("NFC", text).split()
+        if not texts:
+            raise ValueError("Write the words of the line.")
+
+        start, end = positions[0], positions[-1] + 1
+        old = words[start:end]
+        line_box = around([box_of(word) for word in old])
+        boxes = aligner.align(recognition.image, line_box, texts)
+        new, moved = correct_words(old, texts, boxes, translator.translate(texts))
+        recognition.predictions = [
+            word.model_dump() for word in [*words[:start], *new, *words[end:]]
+        ]
+
+        for saved in self._vocabulary.list_for_recognition(recognition.id):
+            if saved.word_index >= end:
+                saved.word_index += len(new) - len(old)
+            elif saved.word_index >= start:
+                saved.word_index = start + moved[saved.word_index - start]
+        return self._repository.save(recognition)
