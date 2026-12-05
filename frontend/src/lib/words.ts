@@ -25,6 +25,21 @@ export function readText(words: Word[]): string {
   return words.map((word) => word.text).join(' ')
 }
 
+export interface Snippet {
+  before: string
+  word: string
+  after: string
+}
+
+export function snippetAround(words: Word[], index: number): Snippet {
+  const start = Math.max(0, index - 2)
+  return {
+    before: (start > 0 ? '… ' : '') + readText(words.slice(start, index)),
+    word: words[index].text,
+    after: readText(words.slice(index + 1, index + 9)),
+  }
+}
+
 export function groupLines(words: Word[]): Line[] {
   const lines = new Map<number, Line>()
 

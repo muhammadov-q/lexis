@@ -9,6 +9,7 @@ import {
   loupeCrop,
   positionOf,
   readText,
+  snippetAround,
   type Word,
 } from './words'
 
@@ -31,6 +32,23 @@ describe('readText', () => {
 
   it('is empty when nothing was found', () => {
     expect(readText([])).toBe('')
+  })
+})
+
+describe('snippetAround', () => {
+  const long = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν'].map((t) => word(t))
+
+  it('keeps two words before the match and eight after', () => {
+    expect(snippetAround(long, 3)).toEqual({
+      before: '… β γ',
+      word: 'δ',
+      after: 'ε ζ η θ ι κ λ μ',
+    })
+  })
+
+  it('starts at the first word without an ellipsis', () => {
+    expect(snippetAround(page, 0)).toEqual({ before: '', word: 'Φύσις', after: 'ἐστί δύναμις' })
+    expect(snippetAround(page, 1)).toEqual({ before: 'Φύσις', word: 'ἐστί', after: 'δύναμις' })
   })
 })
 

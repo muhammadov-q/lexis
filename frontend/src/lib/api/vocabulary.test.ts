@@ -5,6 +5,7 @@ import {
   getVocabularyWord,
   listVocabulary,
   removeFromVocabulary,
+  searchVocabulary,
   updateVocabularyNote,
 } from './vocabulary'
 
@@ -33,6 +34,16 @@ describe('vocabulary API', () => {
     fetch = stubFetch(Response.json(word))
     await expect(getVocabularyWord(1)).resolves.toEqual(word)
     expect(call(fetch)[0]).toBe('/api/vocabulary/1')
+  })
+
+  it('searches your words', async () => {
+    const word = makeVocabularyWord()
+    const controller = new AbortController()
+
+    const fetch = stubFetch(Response.json([word]))
+    await expect(searchVocabulary('φυσις & co', controller.signal)).resolves.toEqual([word])
+    expect(call(fetch)[0]).toBe(`/api/vocabulary?q=${encodeURIComponent('φυσις')}+%26+co`)
+    expect(call(fetch)[1].signal).toBe(controller.signal)
   })
 
   it('adds a word by its place on a saved page', async () => {

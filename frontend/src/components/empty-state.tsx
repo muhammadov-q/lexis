@@ -26,3 +26,21 @@ export function SignInPrompt({ title, message }: Omit<EmptyStateProps, 'action'>
     <EmptyState title={title} message={message} action={{ href: '/sign-in', label: 'Sign in' }} />
   )
 }
+
+interface NoMatchesProps {
+  title: string
+  message: string
+  onClear: () => void
+}
+
+export function NoMatches({ title, message, onClear }: NoMatchesProps) {
+  return (
+    <div className="space-y-4 rounded-xl bg-muted p-5">
+      <div className="space-y-1">
+        <p className="font-medium break-words">{title}</p>
+        <p className="text-sm text-muted-foreground">{message}</p>
+      </div>
+      <Button onClick={onClear}>Clear search</Button>
+    </div>
+  )
+}
