@@ -3,8 +3,10 @@ import unicodedata
 
 import pytest
 
+from ml.aligner import AbstractAligner, LineBox
 from ml.benchmark import run as benchmark
 from ml.benchmark.page_xml import load_page
+from ml.kraken_predictor import KrakenPredictor
 from ml.predictor import AbstractPredictor, Prediction
 
 PAGE_XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -55,6 +57,29 @@ class Reader(AbstractPredictor):
         return self.words
 
 
+class LineReader(KrakenPredictor):
+    def __init__(self) -> None:
+        self.lines: list[list[tuple[int, int]]] = []
+        self.model_name = "kraken-lines"
+
+    def predict_lines(self, image, lines):
+        self.lines += lines
+        x0, y0 = lines[0][0]
+        x1, y1 = lines[0][2]
+        if y0 == 40:
+            return []
+        return [Prediction("read", {}, (x0, y0, x1 - x0, y1 - y0))]
+
+
+class StepAligner(AbstractAligner):
+    def __init__(self) -> None:
+        self.calls: list[tuple[LineBox, list[str]]] = []
+
+    def align(self, image, line, words):
+        self.calls.append((line, list(words)))
+        return [(line[0] + i, line[1], 1, 1) for i in range(len(words))]
+
+
 @pytest.fixture
 def data(tmp_path):
     (tmp_path / "xml").mkdir()
@@ -102,7 +127,8 @@ def test_reading_the_truth_scores_full_marks(data, truth_words):
     page = pages["page 1"]
     assert words["page 1"] == truth_words
     assert page.truth_words == page.matched == page.exact == 3
-    assert page.char_errors == 0
+    assert page.char_errors == page.word_errors == 0
+    assert page.line_char_errors == page.line_word_errors == 0
 
 
 def test_reading_nothing_finds_no_words(data):
@@ -113,6 +139,24 @@ def test_reading_nothing_finds_no_words(data):
 def test_only_kraken_can_read_the_true_lines(data, truth_words):
     with pytest.raises(ValueError, match="true lines"):
         benchmark.run(Reader(truth_words), data, ["page 1"], true_lines=True)
+
+
+def test_correcting_puts_each_true_line_in_the_box_around_what_was_read(data):
+    reader, aligner = LineReader(), StepAligner()
+
+    _, words = benchmark.run(reader, data, ["page 1"], aligner=aligner)
+
+    assert aligner.calls == [((10, 10, 90, 30), ["καὶ", "τὴν"])]
+    assert words["page 1"] == [
+        Prediction("καὶ", {}, (10, 10, 1, 1), 0),
+        Prediction("τὴν", {}, (11, 10, 1, 1), 0),
+    ]
+    assert len(reader.lines) == 2
+
+
+def test_only_kraken_can_find_the_box_of_a_line_to_correct(data, truth_words):
+    with pytest.raises(ValueError, match="true lines"):
+        benchmark.run(Reader(truth_words), data, ["page 1"], aligner=StepAligner())
 
 
 def test_the_table_names_every_metric(data, truth_words):
@@ -153,6 +197,19 @@ def test_the_command_prints_and_saves_the_results(
         "line": 0,
         "line_translation": None,
     }
+
+
+def test_the_command_names_the_aligner(data, monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr(benchmark, "create_predictor", lambda _: LineReader())
+    monkeypatch.setattr(benchmark, "ALIGNERS", {"even": StepAligner})
+    monkeypatch.setattr(benchmark, "page_names", lambda _: ["page 1"])
+    out = tmp_path / "results.json"
+
+    benchmark.main(["--data", str(data), "--align", "even", "--out", str(out)])
+
+    printed = capsys.readouterr().out
+    assert "true lines corrected to their text, words placed by even" in printed
+    assert json.loads(out.read_text(encoding="utf-8"))["align"] == "even"
 
 
 def test_training_pages_cannot_be_scored(data):

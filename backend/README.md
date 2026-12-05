@@ -70,13 +70,15 @@ cd backend
 ML_PREDICTOR="eparchos" uv run uvicorn app.main:app --reload
 ```
 
-To read the uploaded page for real, run the `kraken` predictor. It needs the optional `ml` dependencies (kraken and torch, about 1 GB) and the recognition model in `src/ml/models/`, which git ignores. The model is fine-tuned on Eparchos and published as a release ([model card](../docs/models/kraken-eparchos.md)). A page takes about 8 seconds on a laptop CPU.
+To read the uploaded page for real, run the `kraken` predictor. It needs the optional `ml` dependencies (kraken and torch, about 1 GB) and two models in `src/ml/models/`, which git ignores: the recognition model, fine-tuned on Eparchos, and the line model of kraken 7.1, which finds the lines better on these pages than the one kraken 7.2 ships. Both are in a release ([model card](../docs/models/kraken-eparchos.md)). A page takes about 8 seconds on a laptop CPU.
 
 ```bash
 cd backend
 uv sync --extra ml
-curl -fL -o src/ml/models/kraken_eparchos.safetensors \
-  https://github.com/muhammadov-q/lexis/releases/download/model-kraken-eparchos-v1/kraken_eparchos.safetensors
+for model in kraken_eparchos.safetensors blla_7_1.mlmodel; do
+  curl -fL --create-dirs -o "src/ml/models/$model" \
+    "https://github.com/muhammadov-q/lexis/releases/download/model-kraken-eparchos-v1/$model"
+done
 ML_PREDICTOR="kraken" uv run uvicorn app.main:app --reload
 ```
 
@@ -86,7 +88,7 @@ To compare, `kraken-base` reads with the same model before fine-tuning ([model c
 
 ```bash
 cd backend
-curl -fL -o src/ml/models/ppocrv6_small.safetensors \
+curl -fL --create-dirs -o src/ml/models/ppocrv6_small.safetensors \
   https://zenodo.org/records/21788405/files/small.safetensors
 ```
 
@@ -180,6 +182,8 @@ More in `docs/architecture/database.md`.
 ## Results history
 
 `/recognitions` reads a page like `/predict` and also saves it for the signed-in user, image included. `GET /recognitions` lists your results, newest first; `GET /recognitions/{id}` and `/recognitions/{id}/image` return one. The web app uses these; `/predict` stays open for the mobile app. The code is in `src/app/recognitions/`.
+
+`PUT /recognitions/{id}/lines/{line}` with `{"text": "..."}` corrects a misread line (`line` is the `line` of its words). kraken lines the new text up with the page to find each word's box (forced alignment); without the kraken models the line is shared out by word length. Words you changed come back with `corrected: true` and no confidence. Words you left as they were keep what the model said, and saved vocabulary words keep pointing at their place.
 
 ## Vocabulary
 

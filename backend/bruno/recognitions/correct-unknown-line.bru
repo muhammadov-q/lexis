@@ -1,0 +1,21 @@
+meta {
+  name: Recognitions - correct a line the page does not have
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/recognitions/{{recognitionId}}/lines/99
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "text": "λόγος"
+  }
+}
+
+assert {
+  res.status: eq 404
+}

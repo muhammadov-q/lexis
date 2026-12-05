@@ -14,6 +14,7 @@ SHARE_THRESHOLD = 0.5
 class Word:
     text: str
     box: Box
+    line: int = 0
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,10 @@ class PageCounts:
     boundary_truth: int = 0
     char_errors: int = 0
     truth_chars: int = 0
+    word_errors: int = 0
+    line_char_errors: int = 0
+    line_word_errors: int = 0
+    truth_line_chars: int = 0
 
 
 def area(box: Box) -> int:
@@ -48,6 +53,14 @@ def iou(a: Box, b: Box) -> float:
     return shared / union if union else 0.0
 
 
+def around(boxes: Sequence[Box]) -> Box:
+    left = min(box[0] for box in boxes)
+    top = min(box[1] for box in boxes)
+    right = max(box[0] + box[2] for box in boxes)
+    bottom = max(box[1] + box[3] for box in boxes)
+    return left, top, right - left, bottom - top
+
+
 def match_boxes(
     truth: Sequence[Box], predicted: Sequence[Box], threshold: float = IOU_THRESHOLD
 ) -> list[tuple[int, int, float]]:
@@ -57,7 +70,7 @@ def match_boxes(
             (overlap, t, p)
             for t, true_box in enumerate(truth)
             for p, predicted_box in enumerate(predicted)
-            if (overlap := iou(true_box, predicted_box)) >= threshold
+            if (overlap := iou(true_box, predicted_box)) >= threshold and overlap > 0
         ),
         reverse=True,
     )
@@ -145,7 +158,7 @@ def boundary_counts(
     )
 
 
-def edit_distance(a: str, b: str) -> int:
+def edit_distance(a: Sequence[str], b: Sequence[str]) -> int:
     previous = list(range(len(b) + 1))
     for i, char_a in enumerate(a, 1):
         current = [i]
@@ -161,14 +174,50 @@ def edit_distance(a: str, b: str) -> int:
     return previous[-1]
 
 
+def lines_of(words: Sequence[Word]) -> list[list[Word]]:
+    lines: dict[int, list[Word]] = {}
+    for word in words:
+        lines.setdefault(word.line, []).append(word)
+    return list(lines.values())
+
+
+def paired_lines(
+    truth: Sequence[Word], predicted: Sequence[Word]
+) -> list[tuple[list[Word], list[Word]]]:
+    truth_lines = lines_of(truth)
+    read_lines = lines_of(predicted)
+    pairs = match_boxes(
+        [around([word.box for word in line]) for line in truth_lines],
+        [around([word.box for word in line]) for line in read_lines],
+        threshold=0,
+    )
+    paired_truth = {t for t, _, _ in pairs}
+    paired_read = {p for _, p, _ in pairs}
+    empty: list[Word] = []
+    return (
+        [(truth_lines[t], read_lines[p]) for t, p, _ in pairs]
+        + [(line, empty) for t, line in enumerate(truth_lines) if t not in paired_truth]
+        + [(empty, line) for p, line in enumerate(read_lines) if p not in paired_read]
+    )
+
+
+def text_of(words: Sequence[Word]) -> str:
+    return " ".join(word.text for word in words)
+
+
+def words_of(words: Sequence[Word]) -> list[str]:
+    return [word.text for word in words]
+
+
 def score_page(truth: Sequence[Word], predicted: Sequence[Word]) -> PageCounts:
     truth_boxes = [word.box for word in truth]
     predicted_boxes = [word.box for word in predicted]
     pairs = match_boxes(truth_boxes, predicted_boxes)
-    truth_text = " ".join(word.text for word in truth)
-    predicted_text = " ".join(word.text for word in predicted)
+    truth_text = text_of(truth)
+    predicted_text = text_of(predicted)
+    lines = paired_lines(truth, predicted)
     hits, predicted_ends, truth_ends = boundary_counts(
-        [word.text for word in truth], [word.text for word in predicted]
+        words_of(truth), words_of(predicted)
     )
     return PageCounts(
         truth_words=len(truth),
@@ -183,6 +232,10 @@ def score_page(truth: Sequence[Word], predicted: Sequence[Word]) -> PageCounts:
         boundary_truth=truth_ends,
         char_errors=edit_distance(truth_text, predicted_text),
         truth_chars=len(truth_text),
+        word_errors=edit_distance(words_of(truth), words_of(predicted)),
+        line_char_errors=sum(edit_distance(text_of(a), text_of(b)) for a, b in lines),
+        line_word_errors=sum(edit_distance(words_of(a), words_of(b)) for a, b in lines),
+        truth_line_chars=sum(len(text_of(a)) for a, _ in lines),
     )
 
 
@@ -216,6 +269,9 @@ def summarise(pages: Sequence[PageCounts]) -> dict[str, float]:
         "boundary_f1": f1(boundary_precision, boundary_recall),
         "exact_words": ratio(total["exact"], total["truth_words"]),
         "cer": ratio(total["char_errors"], total["truth_chars"]),
+        "wer": ratio(total["word_errors"], total["truth_words"]),
+        "line_cer": ratio(total["line_char_errors"], total["truth_line_chars"]),
+        "line_wer": ratio(total["line_word_errors"], total["truth_words"]),
     }
 
 

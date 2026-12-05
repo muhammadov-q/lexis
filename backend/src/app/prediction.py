@@ -1,4 +1,5 @@
 from dataclasses import asdict
+from functools import cache
 from typing import Annotated
 
 from fastapi import Depends, Form, HTTPException
@@ -11,9 +12,10 @@ from ml import (
     UnknownModel,
     create_predictor,
 )
+from ml.aligner import AbstractAligner, create_aligner
 from ml.predictor import Prediction
 from ml.translating_predictor import TranslatingPredictor
-from ml.translator import GlossaryTranslator
+from ml.translator import AbstractTranslator, GlossaryTranslator
 
 translator = GlossaryTranslator()
 
@@ -27,6 +29,15 @@ registry = ModelRegistry(build=build_predictor)
 
 def get_registry() -> ModelRegistry:
     return registry
+
+
+def get_translator() -> AbstractTranslator:
+    return translator
+
+
+@cache
+def get_aligner() -> AbstractAligner:
+    return create_aligner()
 
 
 def get_predictor(
@@ -81,6 +92,7 @@ class PredictionItem(BaseModel):
     line: int = 0
     gloss: GlossResponse | None = None
     line_translation: str | None = None
+    corrected: bool = False
 
     @classmethod
     def of(cls, result: Prediction) -> "PredictionItem":

@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "kraken_eparchos.safetensors"
 BASE_MODEL_PATH = MODEL_PATH.with_name("ppocrv6_small.safetensors")
+LINE_MODEL_PATH = MODEL_PATH.with_name("blla_7_1.mlmodel")
 
 Polygon = Sequence[Sequence[float]]
 
@@ -104,12 +105,16 @@ def rectangle(polygon: Polygon, width: int, height: int) -> list[tuple[int, int]
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
-def straight_lines(lines: Sequence[Polygon]) -> Any:
+def straight_lines(
+    lines: Sequence[Polygon], texts: Sequence[str | None] | None = None
+) -> Any:
     """
     The model was trained on Eparchos lines: rectangles with a straight baseline.
     Read in the curved shape kraken finds, it gets twice as many letters wrong.
     """
     from kraken.containers import BaselineLine, Segmentation
+
+    texts = texts or [None] * len(lines)
 
     return Segmentation(
         type="baselines",
@@ -121,8 +126,9 @@ def straight_lines(lines: Sequence[Polygon]) -> Any:
                 id=str(number),
                 baseline=straight_baseline(polygon),
                 boundary=[(int(x), int(y)) for x, y in polygon],
+                text=text,
             )
-            for number, polygon in enumerate(lines)
+            for number, (polygon, text) in enumerate(zip(lines, texts, strict=True))
         ],
     )
 
@@ -141,19 +147,26 @@ class KrakenPredictor(AbstractPredictor):
 
     @classmethod
     def is_available(cls) -> bool:
-        return find_spec("kraken") is not None and cls.weights_path().is_file()
+        return (
+            find_spec("kraken") is not None
+            and cls.weights_path().is_file()
+            and LINE_MODEL_PATH.is_file()
+        )
 
     def __init__(self, model_path: Path | None = None) -> None:
         super().__init__()
         path = model_path or self.weights_path()
-        if not path.exists():
-            raise FileNotFoundError(f"No kraken model at {path}, see backend/README.md")
+        for needed in (path, LINE_MODEL_PATH):
+            if not needed.exists():
+                raise FileNotFoundError(
+                    f"No kraken model at {needed}, see backend/README.md"
+                )
 
         # kraken (and torch) is the optional "ml" extra: uv sync --extra ml
         from kraken.tasks import RecognitionTaskModel, SegmentationTaskModel
 
         self.model_name = f"kraken-{path.stem}"
-        self.segmenter: Any = SegmentationTaskModel.load_model()
+        self.segmenter: Any = SegmentationTaskModel.load_model(LINE_MODEL_PATH)
         self.recognizer: Any = RecognitionTaskModel.load_model(path)
         # kraken keeps per-line scales on the model, so concurrent reads mix them up
         self.lock = threading.Lock()
