@@ -149,6 +149,7 @@ Use `--split test` only for the final numbers of a model, and `--true-lines` to 
 cd backend
 bash check.sh
 CHECK_PORT=8001 bash check.sh
+CHECK_PORT=8001 git push
 ```
 
 On their own:

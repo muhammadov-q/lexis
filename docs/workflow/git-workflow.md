@@ -18,7 +18,7 @@
 Turn them on once per clone with `bash scripts/install-hooks.sh`.
 
 - pre-commit fixes and lints the staged frontend files (ESLint and Prettier) and stops the commit on errors it can't fix.
-- pre-push runs the `check.sh` of each area the push changes and stops the push if one fails. Today that's `frontend/check.sh` and `docs/check.sh`; the backend joins when it has one.
+- pre-push runs the `check.sh` of each area the push changes and stops the push if one fails. The areas are `frontend/`, `backend/`, `mobile/` and `docs/`.
 - Skip a hook once with `--no-verify`.
 
 ## CI
