@@ -163,6 +163,34 @@ describe('RecognitionWorkbench', () => {
     )
   })
 
+  it('shows a line you corrected right away', async () => {
+    const corrected = {
+      ...mockResponse(['λόγος']),
+      predictions: [{ ...mockResponse(['λόγος']).predictions[0], corrected: true }],
+    }
+    const upload = vi.fn(async (_url: string, init: RequestInit) =>
+      Response.json(init.method === 'PUT' ? corrected : mockResponse(['2', '5']))
+    )
+    stubBackend(upload)
+    const { user } = setup()
+
+    await user.upload(screen.getByLabelText('Page image'), page())
+    await user.click(recognizeButton())
+    const transcript = await screen.findByRole('region', { name: 'Transcript' })
+    await user.click(within(transcript).getByRole('button', { name: 'Correct line 1' }))
+    const line = within(transcript).getByRole('textbox', { name: 'Line 1' })
+    await user.clear(line)
+    await user.type(line, 'λόγος')
+    await user.click(within(transcript).getByRole('button', { name: 'Save line' }))
+
+    expect(await within(transcript).findByRole('button', { name: 'λόγος' })).toBeInTheDocument()
+    expect(transcript).toHaveTextContent('1 word on 1 line, 1 corrected by you')
+    expect(upload).toHaveBeenLastCalledWith(
+      `/api/recognitions/${saved.id}/lines/0`,
+      expect.objectContaining({ method: 'PUT' })
+    )
+  })
+
   it('sends the chosen page to the backend and shows the response', async () => {
     const fetch = vi.fn().mockResolvedValue(Response.json(mockResponse(['2', '5', '0'])))
     stubBackend(fetch)
@@ -178,7 +206,7 @@ describe('RecognitionWorkbench', () => {
     const transcript = screen.getByRole('region', { name: 'Transcript' })
     expect(
       within(transcript)
-        .getAllByRole('button')
+        .getAllByRole('button', { pressed: false })
         .map((b) => b.textContent)
     ).toEqual(['2', '5', '0'])
     expect(within(response).getByText('mock')).toBeInTheDocument()

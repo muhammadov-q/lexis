@@ -67,6 +67,16 @@ describe('WordDetails', () => {
     expect(entry('Confidence')).toHaveTextContent('Not confirmed by kraken')
   })
 
+  it('says a word you corrected is yours, not the model reading', () => {
+    const corrected = words.map((word) => ({ ...word, probabilities: {}, corrected: true }))
+    renderWithProviders(
+      <WordDetails words={corrected} selection={makeSelection({ selected: 1 })} />
+    )
+
+    expect(entry('Text')).toHaveTextContent('Corrected by you')
+    expect(screen.queryByText('Confidence')).not.toBeInTheDocument()
+  })
+
   it('says so when a word has no translation', () => {
     renderDetails(2)
 

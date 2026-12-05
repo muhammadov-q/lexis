@@ -3,7 +3,14 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeRecognition } from '@/test/recognitions'
 import { CURRENT_USER_KEY } from './use-auth'
-import { useRecognitions, useRecognize } from './use-recognitions'
+import {
+  useCorrectLine,
+  useRecognition,
+  useRecognitions,
+  useRecognize,
+  useSavedRecognition,
+} from './use-recognitions'
+import { useVocabulary } from './use-vocabulary'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -49,6 +56,64 @@ describe('useRecognize', () => {
 
     await waitFor(() => expect(result.current.history.data).toEqual([second, first]))
     expect(result.current.recognize.data?.recognition).toEqual(second)
+  })
+})
+
+describe('useSavedRecognition', () => {
+  it('holds the page just read, without loading it again', async () => {
+    const saved = makeRecognition({ id: 4 })
+    const fetch = vi.fn(async () => Response.json(saved))
+    vi.stubGlobal('fetch', fetch)
+
+    const { result } = renderWithClient(() => {
+      const recognize = useRecognize()
+      return { recognize, saved: useSavedRecognition(recognize.data?.savedId) }
+    })
+    expect(result.current.saved.data).toBeUndefined()
+
+    await act(() =>
+      result.current.recognize.mutateAsync({
+        file: new File(['x'], 'folio-4r.png', { type: 'image/png' }),
+      })
+    )
+
+    await waitFor(() => expect(result.current.saved.data).toEqual(saved))
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useCorrectLine', () => {
+  it('shows the corrected line everywhere and reloads the vocabulary', async () => {
+    const before = makeRecognition({ id: 3 })
+    const after = makeRecognition({
+      id: 3,
+      predictions: [{ ...before.predictions[0], text: 'Φύσεις', corrected: true }],
+    })
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/vocabulary') return Response.json([])
+      if (url === '/api/recognitions') return Response.json([before])
+      return Response.json(init?.method === 'PUT' ? after : before)
+    })
+    vi.stubGlobal('fetch', fetch)
+
+    const { result } = renderWithClient(() => ({
+      history: useRecognitions(),
+      one: useRecognition(3),
+      vocabulary: useVocabulary(),
+      correct: useCorrectLine(3),
+    }))
+    await waitFor(() => expect(result.current.one.data).toEqual(before))
+    await waitFor(() => expect(result.current.vocabulary.isSuccess).toBe(true))
+
+    await act(() => result.current.correct.mutateAsync({ line: 0, text: 'Φύσεις' }))
+
+    await waitFor(() => expect(result.current.one.data).toEqual(after))
+    expect(result.current.history.data).toEqual([after])
+    const put = fetch.mock.calls.find(([, init]) => init?.method === 'PUT')
+    expect(put?.[0]).toBe('/api/recognitions/3/lines/0')
+    await waitFor(() =>
+      expect(fetch.mock.calls.filter(([url]) => url === '/api/vocabulary')).toHaveLength(2)
+    )
   })
 })
 
