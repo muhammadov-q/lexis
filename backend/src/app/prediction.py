@@ -1,9 +1,11 @@
 from dataclasses import asdict
 from typing import Annotated
 
-from fastapi import Depends, Form, HTTPException
+from fastapi import APIRouter, Depends, Form, HTTPException
 from pydantic import BaseModel, ConfigDict
+from starlette.concurrency import run_in_threadpool
 
+from app.uploads import UPLOAD_ERRORS, capped_image
 from ml import (
     AbstractPredictor,
     ModelInfo,
@@ -14,6 +16,8 @@ from ml import (
 from ml.predictor import Prediction
 from ml.translating_predictor import TranslatingPredictor
 from ml.translator import GlossaryTranslator
+
+router = APIRouter(tags=["prediction"])
 
 translator = GlossaryTranslator()
 
@@ -95,3 +99,38 @@ class PredictionItem(BaseModel):
             else GlossResponse(**asdict(result.gloss)),
             line_translation=result.line_translation,
         )
+
+
+class PredictResponse(BaseModel):
+    predictions: list[PredictionItem]
+    model_version: str
+
+
+@router.get("/models")
+def list_models(
+    registry: Annotated[ModelRegistry, Depends(get_registry)],
+) -> ModelsResponse:
+    return ModelsResponse(
+        models=[ModelResponse.of(m) for m in registry.available()],
+        default_model=registry.default,
+    )
+
+
+@router.post(
+    "/predict",
+    response_model=PredictResponse,
+    responses=UPLOAD_ERRORS,
+)
+async def predict(
+    content: Annotated[bytes, Depends(capped_image)],
+    predictor: Annotated[AbstractPredictor, Depends(get_predictor)],
+) -> PredictResponse:
+    try:
+        results = await run_in_threadpool(predictor.predict, content)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+    return PredictResponse(
+        predictions=[PredictionItem.of(r) for r in results],
+        model_version=predictor.model_version,
+    )
