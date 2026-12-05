@@ -6,6 +6,7 @@ from app.main import app
 from app.prediction import get_predictor
 from app.recognitions.router import ERROR_404
 from app.search import MAX_QUERY_LENGTH
+from app.uploads import ERROR_415_PAGE
 from ml.predictor import AbstractPredictor, Prediction
 
 
@@ -112,6 +113,14 @@ def test_someone_elses_result_is_not_found(ada):
 def test_only_page_images_are_saved(ada, content, content_type, status):
     assert recognize(ada, content, content_type).status_code == status
     assert ada.get("/recognitions").json() == []
+
+
+@pytest.mark.parametrize("content_type", ["text/plain", "image/gif"])
+def test_a_file_that_is_not_a_page_says_which_types_work(ada, content_type):
+    response = recognize(ada, b"GIF89a", content_type)
+
+    assert response.status_code == 415
+    assert response.json() == {"detail": ERROR_415_PAGE}
 
 
 def test_a_page_the_model_cannot_read_is_422_and_not_saved(ada):

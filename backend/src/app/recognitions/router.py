@@ -13,14 +13,7 @@ from app.recognitions.models import Recognition
 from app.recognitions.repository import RecognitionRepository
 from app.recognitions.service import HistoryEntry, RecognitionService
 from app.search import MAX_QUERY_LENGTH
-from app.uploads import (
-    ERROR_415_PAGE,
-    PAGE_TYPES,
-    UPLOAD_ERRORS,
-    ErrorResponse,
-    ImageUpload,
-    capped_upload,
-)
+from app.uploads import UPLOAD_ERRORS, ErrorResponse, ImageUpload, capped_page
 from ml import AbstractPredictor
 
 ERROR_404 = "This result is not in your history."
@@ -85,11 +78,9 @@ async def recognition_not_found(_request: Request, _exc: Exception) -> JSONRespo
 def create_recognition(
     user: CurrentUser,
     service: Service,
-    upload: Annotated[ImageUpload, Depends(capped_upload)],
+    upload: Annotated[ImageUpload, Depends(capped_page)],
     predictor: Annotated[AbstractPredictor, Depends(get_predictor)],
 ) -> RecognitionResponse:
-    if upload.content_type not in PAGE_TYPES:
-        raise HTTPException(status_code=415, detail=ERROR_415_PAGE)
     try:
         recognition = service.recognize(user.id, upload, predictor)
     except ValueError as e:

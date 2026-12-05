@@ -65,5 +65,11 @@ async def capped_upload(image: UploadFile) -> ImageUpload:
     )
 
 
+async def capped_page(image: UploadFile) -> ImageUpload:
+    if image.content_type not in PAGE_TYPES:
+        raise HTTPException(status_code=415, detail=ERROR_415_PAGE)
+    return await capped_upload(image)
+
+
 async def capped_image(upload: Annotated[ImageUpload, Depends(capped_upload)]) -> bytes:
     return upload.content
