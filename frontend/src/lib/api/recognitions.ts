@@ -7,6 +7,7 @@ type SearchParams = Required<NonNullable<ListOperation['parameters']['query']>>
 type RecognitionForm = NonNullable<CreateOperation['requestBody']>['content']['multipart/form-data']
 
 export type Recognition = CreateOperation['responses'][201]['content']['application/json']
+export type HistoryItem = ListOperation['responses'][200]['content']['application/json'][number]
 
 const IMAGE_FIELD: keyof RecognitionForm = 'image'
 const MODEL_FIELD: keyof RecognitionForm = 'model'
@@ -26,16 +27,16 @@ export function recognizePage(
   })
 }
 
-export function listRecognitions(signal?: AbortSignal): Promise<Recognition[]> {
-  return apiRequest<Recognition[]>('/recognitions', {
+export function listRecognitions(signal?: AbortSignal): Promise<HistoryItem[]> {
+  return apiRequest<HistoryItem[]>('/recognitions', {
     signal,
     fallback: 'Could not load your history.',
   })
 }
 
-export function searchRecognitions(query: string, signal?: AbortSignal): Promise<Recognition[]> {
+export function searchRecognitions(query: string, signal?: AbortSignal): Promise<HistoryItem[]> {
   const params: SearchParams = { q: query }
-  return apiRequest<Recognition[]>(`/recognitions?${new URLSearchParams(params)}`, {
+  return apiRequest<HistoryItem[]>(`/recognitions?${new URLSearchParams(params)}`, {
     signal,
     fallback: 'Could not search your history.',
   })

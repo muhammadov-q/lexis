@@ -12,7 +12,7 @@ import { useRecognitionSearch, useRecognitions } from '@/hooks/use-recognitions'
 import { useSearch } from '@/hooks/use-search'
 import { isUnauthorized } from '@/lib/api/client'
 import { formatDateTime } from '@/lib/format'
-import { readText } from '@/lib/words'
+import { readText, snippetAround, type Word } from '@/lib/words'
 
 export function HistoryList() {
   const history = useRecognitions()
@@ -84,7 +84,11 @@ export function HistoryList() {
           {recognitions.map((recognition) => (
             <li key={recognition.id}>
               <Link
-                href={`/dashboard/history/${recognition.id}`}
+                href={
+                  recognition.matched_word == null
+                    ? `/dashboard/history/${recognition.id}`
+                    : `/dashboard/history/${recognition.id}?word=${recognition.matched_word}`
+                }
                 className="flex items-center justify-between gap-4 rounded-xl bg-muted px-4 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="min-w-0 space-y-0.5">
@@ -96,7 +100,11 @@ export function HistoryList() {
                   </Annotation>
                 </span>
                 <span className="max-w-[50%] shrink-0 truncate font-greek text-lg font-medium">
-                  {readText(recognition.predictions) || 'No words'}
+                  {recognition.matched_word == null ? (
+                    readText(recognition.predictions) || 'No words'
+                  ) : (
+                    <MatchedWord words={recognition.predictions} index={recognition.matched_word} />
+                  )}
                 </span>
               </Link>
             </li>
@@ -104,6 +112,18 @@ export function HistoryList() {
         </ul>
       )}
     </Card>
+  )
+}
+
+function MatchedWord({ words, index }: { words: Word[]; index: number }) {
+  const { before, word, after } = snippetAround(words, index)
+
+  return (
+    <>
+      {before && <span className="max-sm:hidden">{before} </span>}
+      <mark className="rounded-md bg-primary px-1 text-primary-foreground">{word}</mark>
+      {after && ` ${after}`}
+    </>
   )
 }
 

@@ -64,6 +64,16 @@ describe('HistoryList', () => {
       )
     })
 
+    it('opens a result at the word that matched and marks it in the list', async () => {
+      await renderAndSearch('εστι', [{ ...folio, matched_word: 1 }])
+
+      const list = await screen.findByRole('list', { name: 'Past results' })
+      await screen.findByText('1 of 2 results')
+      const link = within(list).getByRole('link')
+      expect(link).toHaveAttribute('href', '/dashboard/history/2?word=1')
+      expect(within(link).getByText('ἐστί,', { selector: 'mark' })).toBeInTheDocument()
+    })
+
     it('says when nothing matches and offers to clear the search', async () => {
       const { user, search } = await renderAndSearch('λογος', [])
 
