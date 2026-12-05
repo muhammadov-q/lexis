@@ -1,11 +1,12 @@
 from dataclasses import asdict
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Form, HTTPException
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 
-from app.uploads import UPLOAD_ERRORS, capped_image
+from app.uploads import UPLOAD_ERRORS, ErrorResponse, capped_image
 from ml import (
     AbstractPredictor,
     ModelInfo,
@@ -16,6 +17,10 @@ from ml import (
 from ml.predictor import Prediction
 from ml.translating_predictor import TranslatingPredictor
 from ml.translator import GlossaryTranslator
+
+MODEL_FAILED: dict[int | str, dict[str, Any]] = {
+    502: {"model": ErrorResponse, "description": "The model could not read the page"}
+}
 
 router = APIRouter(tags=["prediction"])
 
@@ -106,6 +111,10 @@ class PredictResponse(BaseModel):
     model_version: str
 
 
+async def model_failed(_request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"detail": str(exc)})
+
+
 @router.get("/models")
 def list_models(
     registry: Annotated[ModelRegistry, Depends(get_registry)],
@@ -119,7 +128,7 @@ def list_models(
 @router.post(
     "/predict",
     response_model=PredictResponse,
-    responses=UPLOAD_ERRORS,
+    responses={**UPLOAD_ERRORS, **MODEL_FAILED},
 )
 async def predict(
     content: Annotated[bytes, Depends(capped_image)],

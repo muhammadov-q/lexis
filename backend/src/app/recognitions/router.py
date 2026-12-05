@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.router import NOT_SIGNED_IN, CurrentUser
 from app.db import get_db
-from app.prediction import PredictionItem, get_predictor
+from app.prediction import MODEL_FAILED, PredictionItem, get_predictor
 from app.recognitions.models import Recognition
 from app.recognitions.repository import RecognitionRepository
 from app.recognitions.service import HistoryEntry, RecognitionService
@@ -74,7 +74,7 @@ async def recognition_not_found(_request: Request, _exc: Exception) -> JSONRespo
     return JSONResponse(status_code=404, content={"detail": ERROR_404})
 
 
-@router.post("", status_code=201, responses=UPLOAD_ERRORS)
+@router.post("", status_code=201, responses={**UPLOAD_ERRORS, **MODEL_FAILED})
 def create_recognition(
     user: CurrentUser,
     service: Service,

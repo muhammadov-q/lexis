@@ -19,7 +19,7 @@ from ml.claude_code_predictor import (
     run_claude,
 )
 from ml.kraken_predictor import KrakenPredictor
-from ml.predictor import AbstractPredictor, Prediction
+from ml.predictor import AbstractPredictor, ModelFailed, Prediction
 from ml.translator import Gloss
 
 INK = ((20, 30, 60, 60), (120, 35, 180, 65))
@@ -254,7 +254,7 @@ def test_a_large_page_is_scaled_down_with_its_line_boxes():
     ],
 )
 def test_an_answer_without_words_is_an_error(output):
-    with pytest.raises(RuntimeError, match="Claude Code"):
+    with pytest.raises(ModelFailed, match="Claude Code"):
         predictor(TWO_WORDS, output).predict(page())
 
 
@@ -284,7 +284,7 @@ def test_run_claude_reports_a_failed_run(monkeypatch):
             command, 1, stdout="", stderr="Not logged in"
         ),
     )
-    with pytest.raises(RuntimeError, match="Not logged in"):
+    with pytest.raises(ModelFailed, match="Not logged in"):
         run_claude(["claude"], "message")
 
 
@@ -293,7 +293,7 @@ def test_run_claude_reports_a_timeout(monkeypatch):
         raise subprocess.TimeoutExpired(command, TIMEOUT_S)
 
     monkeypatch.setattr("ml.claude_code_predictor.subprocess.run", too_slow)
-    with pytest.raises(RuntimeError, match="did not answer"):
+    with pytest.raises(ModelFailed, match="did not answer"):
         run_claude(["claude"], "message")
 
 

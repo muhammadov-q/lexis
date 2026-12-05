@@ -2,7 +2,7 @@ from app.main import app
 from app.prediction import PredictionItem, get_predictor, registry
 from app.uploads import MAX_FILE_SIZE
 from ml.eparchos_predictor import EparchosPredictor
-from ml.predictor import AbstractPredictor, Prediction
+from ml.predictor import AbstractPredictor, ModelFailed, Prediction
 from ml.translating_predictor import TranslatingPredictor
 from ml.translator import GlossaryTranslator
 
@@ -16,6 +16,15 @@ class FailingPredictor(AbstractPredictor):
 
     def predict(self, image: bytes) -> list[Prediction]:
         raise ValueError("Impossible to decode image")
+
+
+class TimedOutPredictor(AbstractPredictor):
+    @property
+    def model_version(self):
+        return "timed-out"
+
+    def predict(self, image: bytes) -> list[Prediction]:
+        raise ModelFailed("Claude Code did not answer within 280 s")
 
 
 def upload(client, filename, content, content_type):
@@ -157,3 +166,10 @@ def test_predict_returns_422_when_model_cannot_read_image(client):
     response = upload(client, "broken.png", b"not really a png", "image/png")
     assert response.status_code == 422
     assert response.json()["detail"] == "Impossible to decode image"
+
+
+def test_predict_returns_502_when_the_model_fails(client):
+    app.dependency_overrides[get_predictor] = lambda: TimedOutPredictor()
+    response = upload(client, "page.png", b"png bytes", "image/png")
+    assert response.status_code == 502
+    assert response.json() == {"detail": "Claude Code did not answer within 280 s"}

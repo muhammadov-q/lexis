@@ -7,7 +7,7 @@ from app.prediction import get_predictor
 from app.recognitions.router import ERROR_404
 from app.search import MAX_QUERY_LENGTH
 from app.uploads import ERROR_415_PAGE
-from ml.predictor import AbstractPredictor, Prediction
+from ml.predictor import AbstractPredictor, ModelFailed, Prediction
 
 
 class UnreadablePredictor(AbstractPredictor):
@@ -17,6 +17,15 @@ class UnreadablePredictor(AbstractPredictor):
 
     def predict(self, image: bytes) -> list[Prediction]:
         raise ValueError("Impossible to decode image")
+
+
+class TimedOutPredictor(AbstractPredictor):
+    @property
+    def model_version(self) -> str:
+        return "timed-out"
+
+    def predict(self, image: bytes) -> list[Prediction]:
+        raise ModelFailed("Claude Code did not answer within 280 s")
 
 
 def sign_up(client, email="ada@example.com"):
@@ -121,6 +130,16 @@ def test_a_file_that_is_not_a_page_says_which_types_work(ada, content_type):
 
     assert response.status_code == 415
     assert response.json() == {"detail": ERROR_415_PAGE}
+
+
+def test_a_failed_model_is_502_and_nothing_is_saved(ada):
+    app.dependency_overrides[get_predictor] = lambda: TimedOutPredictor()
+
+    response = recognize(ada)
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "Claude Code did not answer within 280 s"}
+    assert ada.get("/recognitions").json() == []
 
 
 def test_a_page_the_model_cannot_read_is_422_and_not_saved(ada):

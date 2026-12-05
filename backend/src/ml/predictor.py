@@ -7,6 +7,10 @@ from ml.translator import Gloss
 Box = tuple[int, int, int, int]  # x, y, w, h
 
 
+class ModelFailed(RuntimeError):
+    pass
+
+
 @dataclass
 class Prediction:
     text: str
