@@ -181,13 +181,13 @@ More in `docs/architecture/database.md`.
 
 ## Results history
 
-`/recognitions` reads a page like `/predict` and also saves it for the signed-in user, image included. `GET /recognitions` lists your results, newest first; `GET /recognitions/{id}` and `/recognitions/{id}/image` return one. The web app uses these; `/predict` stays open for the mobile app. The code is in `src/app/recognitions/`.
+`/recognitions` reads a page like `/predict` and also saves it for the signed-in user, image included. `GET /recognitions` lists your results, newest first, and `?q=` searches their file names, words and translations like the vocabulary search below. Each result found this way has `matched_word`, the index of the first word that matched, so the web app can open the page at that word. `GET /recognitions/{id}` and `/recognitions/{id}/image` return one. The web app uses these; `/predict` stays open for the mobile app. The code is in `src/app/recognitions/`.
 
 `PUT /recognitions/{id}/lines/{line}` with `{"text": "..."}` corrects a misread line (`line` is the `line` of its words). kraken lines the new text up with the page to find each word's box (forced alignment); without the kraken models the line is shared out by word length. Words you changed come back with `corrected: true` and no confidence. Words you left as they were keep what the model said, and saved vocabulary words keep pointing at their place.
 
 ## Vocabulary
 
-`POST /vocabulary` with `recognition_id`, `word_index` and an optional `note` saves a word from one of your results, with its gloss and where it came from. `GET /vocabulary` lists your words, newest first; `GET`, `PATCH` (the note) and `DELETE /vocabulary/{id}` work on one. A word is saved once, without the punctuation around it, so a second `ἐστί,` gets a 409. The code is in `src/app/vocabulary/`.
+`POST /vocabulary` with `recognition_id`, `word_index` and an optional `note` saves a word from one of your results, with its gloss and where it came from. `GET /vocabulary` lists your words, newest first, and `?q=` searches them in the word, its translation, its dictionary form and your note, ignoring case, accents and breathings (`εστι` finds `ἐστί`). `GET`, `PATCH` (the note) and `DELETE /vocabulary/{id}` work on one. A word is saved once, without the punctuation around it, so a second `ἐστί,` gets a 409. The code is in `src/app/vocabulary/`.
 
 ## Phone capture sessions
 

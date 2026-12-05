@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -10,6 +10,7 @@ from app.auth.router import NOT_SIGNED_IN, CurrentUser
 from app.db import get_db
 from app.prediction import GlossResponse
 from app.recognitions.repository import RecognitionRepository
+from app.search import MAX_QUERY_LENGTH
 from app.uploads import ErrorResponse
 from app.vocabulary.models import VocabularyWord
 from app.vocabulary.repository import VocabularyRepository, WordAlreadySaved
@@ -105,9 +106,21 @@ def add_word(
     return VocabularyWordResponse.of(word)
 
 
+SearchQuery = Annotated[
+    str,
+    Query(
+        max_length=MAX_QUERY_LENGTH,
+        description="Only words whose word, translation, dictionary form or note "
+        "contains every term. Case, accents and breathings are ignored.",
+    ),
+]
+
+
 @router.get("")
-def list_words(user: CurrentUser, service: Service) -> list[VocabularyWordResponse]:
-    return [VocabularyWordResponse.of(w) for w in service.words(user.id)]
+def list_words(
+    user: CurrentUser, service: Service, q: SearchQuery = ""
+) -> list[VocabularyWordResponse]:
+    return [VocabularyWordResponse.of(w) for w in service.words(user.id, q)]
 
 
 @router.get("/{word_id}", responses=NOT_FOUND)

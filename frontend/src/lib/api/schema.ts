@@ -350,6 +350,27 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HistoryItem */
+        HistoryItem: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Filename */
+            filename: string;
+            /** Model Version */
+            model_version: string;
+            /** Predictions */
+            predictions: components["schemas"]["PredictionItem"][];
+            /**
+             * Matched Word
+             * @description Position in predictions of the first word that matches q
+             */
+            matched_word?: number | null;
+        };
         /** LineCorrection */
         LineCorrection: {
             /**
@@ -840,7 +861,10 @@ export interface operations {
     };
     list_recognitions_recognitions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only results whose file name, words or translations contain every term. Case, accents and breathings are ignored. */
+                q?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -853,7 +877,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RecognitionResponse"][];
+                    "application/json": components["schemas"]["HistoryItem"][];
                 };
             };
             /** @description No session, or it expired */
@@ -863,6 +887,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1090,7 +1123,10 @@ export interface operations {
     };
     list_words_vocabulary_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only words whose word, translation, dictionary form or note contains every term. Case, accents and breathings are ignored. */
+                q?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1113,6 +1149,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

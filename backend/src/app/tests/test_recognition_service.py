@@ -14,7 +14,7 @@ from app.vocabulary.models import VocabularyWord
 from app.vocabulary.repository import VocabularyRepository
 from ml.aligner import AbstractAligner, LineBox
 from ml.predictor import AbstractPredictor, Box, DummyPredictor, Prediction
-from ml.translator import GlossaryTranslator
+from ml.translator import Gloss, GlossaryTranslator
 
 PAGE = ImageUpload(content=b"png bytes", content_type="image/png", filename="1r.png")
 NOON = datetime(2026, 10, 15, 12, 0, tzinfo=UTC)
@@ -27,6 +27,30 @@ class UnreadablePredictor(AbstractPredictor):
 
     def predict(self, image: bytes) -> list[Prediction]:
         raise ValueError("Impossible to decode image")
+
+
+class GreekPredictor(AbstractPredictor):
+    @property
+    def model_version(self) -> str:
+        return "greek"
+
+    def predict(self, image: bytes) -> list[Prediction]:
+        return [
+            Prediction(
+                "Φύσις",
+                {"Φύσις": 0.9},
+                (1, 2, 3, 4),
+                gloss=Gloss(lemma="φύσις", translation="nature", definition="noun"),
+                line_translation="Nature is a power",
+            ),
+            Prediction(
+                "δύναμις",
+                {"δύναμις": 0.9},
+                (5, 2, 7, 4),
+                gloss=Gloss(lemma="δύναμις", translation="power", definition="noun"),
+                line_translation="Nature is a power",
+            ),
+        ]
 
 
 class StepAligner(AbstractAligner):
@@ -111,7 +135,7 @@ def test_recognize_saves_the_page_and_what_the_model_read(service, db, ada):
         "corrected": False,
     }
     assert service.image(ada, recognition.id) == (b"png bytes", "image/png")
-    assert [r.id for r in service.history(ada)] == [recognition.id]
+    assert [e.recognition.id for e in service.history(ada)] == [recognition.id]
 
 
 def test_an_image_the_model_cannot_read_is_not_saved(service, ada):
@@ -139,6 +163,60 @@ def test_long_filenames_are_shortened(service, ada):
     upload = ImageUpload(content=b"x", content_type="image/png", filename="a" * 300)
 
     assert len(service.recognize(ada, upload, DummyPredictor()).filename) == 255
+
+
+@pytest.mark.parametrize(
+    ("query", "found"),
+    [
+        ("", ["folio-1r.png", "1r.png"]),
+        ("φυσισ", ["folio-1r.png"]),
+        ("NATURE", ["folio-1r.png"]),
+        ("power", ["folio-1r.png"]),
+        ("folio", ["folio-1r.png"]),
+        ("2 5", ["1r.png"]),
+        ("λογος", []),
+    ],
+)
+def test_results_can_be_searched(service, ada, query, found):
+    service.recognize(ada, PAGE, DummyPredictor())
+    folio = ImageUpload(
+        content=b"png", content_type="image/png", filename="folio-1r.png"
+    )
+    service.recognize(ada, folio, GreekPredictor())
+
+    assert [e.recognition.filename for e in service.history(ada, query)] == found
+
+
+def test_a_search_only_finds_your_own_results(service, ada, bob):
+    service.recognize(ada, PAGE, DummyPredictor())
+
+    assert service.history(bob, "1r") == []
+
+
+@pytest.mark.parametrize(
+    ("query", "matched_word"),
+    [("", None), ("1r", None), ("5", 1), ("0 5", 1), ("1r 0", 2)],
+)
+def test_a_search_points_at_the_first_word_that_matches(
+    service, ada, query, matched_word
+):
+    service.recognize(ada, PAGE, DummyPredictor())
+
+    [entry] = service.history(ada, query)
+
+    assert entry.matched_word == matched_word
+
+
+@pytest.mark.parametrize(
+    ("query", "matched_word"), [("nature", 0), ("power", 1), ("is", 0)]
+)
+def test_a_word_translation_wins_over_its_line_translation(
+    service, ada, query, matched_word
+):
+    folio = ImageUpload(content=b"png", content_type="image/png", filename="folio.png")
+    service.recognize(ada, folio, GreekPredictor())
+
+    assert [e.matched_word for e in service.history(ada, query)] == [matched_word]
 
 
 def test_correcting_a_line_replaces_only_its_words(service, db, ada, page, aligner):

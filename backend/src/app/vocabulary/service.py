@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 from app.recognitions.repository import RecognitionRepository
 from app.recognitions.service import RecognitionNotFound
+from app.search import matches
 from app.vocabulary.models import VocabularyWord
 from app.vocabulary.repository import VocabularyRepository
 
@@ -29,6 +30,11 @@ def headword(text: str) -> str:
 
 def _is_punctuation(char: str) -> bool:
     return char.isspace() or unicodedata.category(char).startswith("P")
+
+
+def _fields(word: VocabularyWord) -> list[str | None]:
+    gloss = word.gloss or {}
+    return [word.word, gloss.get("lemma"), gloss.get("translation"), word.note]
 
 
 class VocabularyService:
@@ -69,8 +75,9 @@ class VocabularyService:
             )
         )
 
-    def words(self, user_id: int) -> list[VocabularyWord]:
-        return self._words.list_for_user(user_id)
+    def words(self, user_id: int, query: str = "") -> list[VocabularyWord]:
+        words = self._words.list_for_user(user_id)
+        return [word for word in words if matches(_fields(word), query)]
 
     def get(self, user_id: int, word_id: int) -> VocabularyWord:
         word = self._words.get_for_user(user_id, word_id)
