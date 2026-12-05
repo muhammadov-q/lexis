@@ -29,7 +29,7 @@ class LineNotFound(Exception):
 @dataclass(frozen=True)
 class HistoryEntry:
     recognition: Recognition
-    matched_word: int | None = None
+    matched_word: int | None
 
 
 def _word_fields(recognition: Recognition) -> list[list[str | None]]:
