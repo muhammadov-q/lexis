@@ -5,6 +5,8 @@ type CreateOperation = paths['/recognitions']['post']
 type ListOperation = paths['/recognitions']['get']
 type SearchParams = Required<NonNullable<ListOperation['parameters']['query']>>
 type RecognitionForm = NonNullable<CreateOperation['requestBody']>['content']['multipart/form-data']
+type CorrectOperation = paths['/recognitions/{recognition_id}/lines/{line}']['put']
+type LineCorrection = CorrectOperation['requestBody']['content']['application/json']
 
 export type Recognition = CreateOperation['responses'][201]['content']['application/json']
 export type HistoryItem = ListOperation['responses'][200]['content']['application/json'][number]
@@ -46,6 +48,15 @@ export function getRecognition(id: number, signal?: AbortSignal): Promise<Recogn
   return apiRequest<Recognition>(`/recognitions/${id}`, {
     signal,
     fallback: 'Could not load this result.',
+  })
+}
+
+export function correctLine(id: number, line: number, text: string): Promise<Recognition> {
+  const body: LineCorrection = { text }
+  return apiRequest<Recognition>(`/recognitions/${id}/lines/${line}`, {
+    method: 'PUT',
+    body,
+    fallback: 'Could not save the line.',
   })
 }
 

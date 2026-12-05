@@ -12,6 +12,7 @@ uv run python -m ml.benchmark --data /path/to/eparchos --model kraken --split va
 - `--data` is the unpacked [Eparchos](https://zenodo.org/records/4095301) folder with `image/` and `xml/`. It is not in git.
 - `--split val` (12 pages) is for trying a change. `--split test` (24 pages) is only for the final numbers of a model. Training pages can't be scored.
 - `--true-lines` gives the model the true lines instead of letting it find them. That shows the word step on its own. Only the kraken models can do this.
+- `--align kraken` or `--align even` measures line correction: as if the user corrected every true line to its true text, the aligner places the words in the box around what kraken read on that line, like the app does. `kraken` is forced alignment, `even` shares the line out by word length.
 - `--out results.json` saves the numbers, with the counts of every page and the words and line translations the model read.
 
 ## What it measures
@@ -27,6 +28,8 @@ A predicted word matches a true word when their boxes overlap with an IoU of at 
 | Word boundaries in the text | Are the spaces in the right places, whatever the boxes say. The letters of both readings are lined up without accents, case or punctuation, and the word ends are compared on the letters both have. |
 | Right word in the right box | True words matched by a box with exactly the same text, accents and punctuation included. |
 | Character error rate | Edits needed to turn the read text of the page into the true text, over the length of the true text (NFC). |
+| Word error rate | The same with whole words: words to insert, delete or swap, over the number of true words. A word is only right with exactly the same text. |
+| Error rates per line | Both rates again, line by line. A read line is paired with the true line it overlaps most, comparing the boxes around their words, best overlap first. Lines need no minimum IoU, since a tall initial can make a true line twice as high as the line read. A line left without a pair counts as all deleted or all inserted, so a line merged with another or found in the wrong place costs more here than on the page, and lines read in the wrong order cost nothing. |
 
 Each number is taken over all the words of the pages together, not as a mean of page scores. The 95% interval comes from drawing the pages again with replacement 1000 times, so it shows how much a number depends on which pages are in the split. Intervals that don't overlap mean a real difference. Intervals that do overlap don't rule one out when both runs read the same pages.
 

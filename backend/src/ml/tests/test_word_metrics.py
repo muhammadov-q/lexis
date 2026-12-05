@@ -17,6 +17,7 @@ from ml.benchmark.word_metrics import (
 LEFT = (0, 0, 10, 10)
 RIGHT = (20, 0, 10, 10)
 BOTH = (0, 0, 30, 10)
+BELOW = (0, 20, 10, 10)
 
 
 def test_iou_of_the_same_box_is_one():
@@ -96,6 +97,8 @@ def test_a_boundary_after_a_letter_only_one_side_read_is_left_out():
         ("abc", "abd", 1),
         ("abc", "", 3),
         ("ab", "ba", 2),
+        (["καὶ", "τὴν"], ["καὶ", "την"], 1),
+        (["ὑπὸ", "θεοῦ"], ["ϋπὸθυ"], 2),
     ],
 )
 def test_edit_distance(a, b, distance):
@@ -109,7 +112,9 @@ def test_a_perfect_page_scores_full_marks():
     assert summary["mean_iou"] == 1.0
     assert summary["boundary_f1"] == 1.0
     assert summary["exact_words"] == 1.0
-    assert summary["merged_words"] == summary["split_words"] == summary["cer"] == 0.0
+    assert summary["merged_words"] == summary["split_words"] == 0.0
+    assert summary["cer"] == summary["wer"] == 0.0
+    assert summary["line_cer"] == summary["line_wer"] == 0.0
 
 
 def test_a_merged_page_is_scored_as_merged():
@@ -117,13 +122,38 @@ def test_a_merged_page_is_scored_as_merged():
     page = score_page(truth, [Word("ϋπὸθυ", BOTH)])
     assert (page.truth_words, page.predicted_words, page.matched) == (2, 1, 0)
     assert (page.merged, page.split) == (2, 0)
-    assert page.char_errors == 5
-    assert page.truth_chars == len("ὑπὸ θεοῦ")
+    assert page.char_errors == page.line_char_errors == 5
+    assert page.truth_chars == page.truth_line_chars == len("ὑπὸ θεοῦ")
+    assert page.word_errors == page.line_word_errors == 2
 
 
 def test_a_right_box_with_the_wrong_text_is_not_exact():
     page = score_page([Word("καὶ", LEFT)], [Word("και", LEFT)])
     assert (page.matched, page.exact) == (1, 0)
+
+
+def test_lines_are_paired_by_where_they_are_not_by_their_order():
+    truth = [Word("καὶ", LEFT, line=0), Word("τὴν", BELOW, line=1)]
+    predicted = [Word("τὴν", BELOW, line=0), Word("καὶ", LEFT, line=1)]
+    page = score_page(truth, predicted)
+    assert (page.char_errors, page.word_errors) == (6, 2)
+    assert (page.line_char_errors, page.line_word_errors) == (0, 0)
+
+
+def test_a_line_overlapping_only_a_little_is_still_paired():
+    truth = [Word("Ε", (0, 0, 10, 40), line=0), Word("ἰς", (10, 20, 30, 20), line=0)]
+    predicted = [Word("ος", (0, 30, 40, 10), line=0)]
+    page = score_page(truth, predicted)
+    assert page.line_char_errors == page.char_errors == 3
+
+
+def test_a_line_read_in_the_wrong_place_is_deleted_and_inserted():
+    truth = [Word("καὶ", LEFT, line=0), Word("τὴν", BELOW, line=1)]
+    predicted = [Word("καὶ", LEFT, line=0), Word("τὴν", (0, 40, 10, 10), line=1)]
+    page = score_page(truth, predicted)
+    assert (page.char_errors, page.word_errors) == (0, 0)
+    assert (page.line_char_errors, page.line_word_errors) == (6, 2)
+    assert page.truth_line_chars == 6
 
 
 def test_pages_are_summed_before_dividing():
