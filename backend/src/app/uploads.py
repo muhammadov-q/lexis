@@ -11,7 +11,7 @@ ERROR_415_PAGE = "Send a JPG, PNG or TIFF photo."
 
 PAGE_TYPES = {"image/jpeg", "image/png", "image/tiff"}
 
-MAX_FILE_SIZE = 30 * 1024 * 1024  # 30MB
+MAX_FILE_SIZE = 50 * 1024 * 1024
 
 
 class ErrorResponse(BaseModel):
@@ -38,7 +38,7 @@ class ImageUpload:
 async def read_capped(upload: UploadFile, max_size: int) -> bytes:
     chunks = []
     total = 0
-    while chunk := await upload.read(1024 * 1024):  # 1 MB at a time
+    while chunk := await upload.read(1024 * 1024):
         total += len(chunk)
         if total > max_size:
             raise HTTPException(
