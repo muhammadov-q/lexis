@@ -125,11 +125,7 @@ def list_models(
     )
 
 
-@router.post(
-    "/predict",
-    response_model=PredictResponse,
-    responses={**UPLOAD_ERRORS, **MODEL_FAILED},
-)
+@router.post("/predict", responses={**UPLOAD_ERRORS, **MODEL_FAILED})
 async def predict(
     content: Annotated[bytes, Depends(capped_image)],
     predictor: Annotated[AbstractPredictor, Depends(get_predictor)],
