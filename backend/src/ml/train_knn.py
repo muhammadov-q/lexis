@@ -17,16 +17,6 @@ from sklearn.preprocessing import Normalizer
 MODELS_DIRECTORY = Path(__file__).resolve().parent / "models"
 MODEL_NAME = "knn_mnist.joblib"
 
-MODELS_DIRECTORY.mkdir(parents=True, exist_ok=True)
-
-
-# Load the dataset
-mnist = fetch_openml("mnist_784", as_frame=False)
-X_train, X_test, y_train, y_test = train_test_split(
-    mnist.data, mnist.target, test_size=0.33, random_state=42
-)
-
-# Augment the dataset
 rng = np.random.default_rng(42)
 
 
@@ -90,24 +80,26 @@ def augment_dataset(
     return np.concatenate(X_aug), np.concatenate(y_aug)
 
 
-X_train_aug, y_train_aug = augment_dataset(X_train, y_train, copies=1)
+def main() -> None:
+    mnist = fetch_openml("mnist_784", as_frame=False)
+    X_train, X_test, y_train, y_test = train_test_split(
+        mnist.data, mnist.target, test_size=0.33, random_state=42
+    )
+    X_train_aug, y_train_aug = augment_dataset(X_train, y_train, copies=1)
+
+    knn = make_pipeline(
+        Normalizer(), KNeighborsClassifier(n_neighbors=6, weights="distance")
+    )
+    knn.fit(X_train_aug, y_train_aug)
+
+    result = knn.predict(X_test)
+    print("Accuracy :", accuracy_score(y_test, result))
+    print(classification_report(y_test, result))
+
+    MODELS_DIRECTORY.mkdir(parents=True, exist_ok=True)
+    joblib.dump(knn, MODELS_DIRECTORY / MODEL_NAME, compress=3)
+    print(sklearn.__version__)
 
 
-# Train the knn
-knn = make_pipeline(
-    Normalizer(), KNeighborsClassifier(n_neighbors=6, weights="distance")
-)
-knn.fit(X_train_aug, y_train_aug)
-
-
-# Evaluation
-result = knn.predict(X_test)
-
-print("Accuracy :", accuracy_score(y_test, result))
-print(classification_report(y_test, result))
-
-
-# Export the model
-
-joblib.dump(knn, MODELS_DIRECTORY / MODEL_NAME, compress=3)
-print(sklearn.__version__)
+if __name__ == "__main__":
+    main()

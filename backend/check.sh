@@ -9,7 +9,8 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 PORT="${CHECK_PORT:-8000}"
-BRUNO_DIR="bruno" # folder that contains bruno.json
+BRUNO_DIR="bruno"
+BASE_URL="http://127.0.0.1:$PORT"
 
 print_header() {
     echo ""
@@ -57,13 +58,18 @@ run_step() {
 }
 
 start_server() {
+    if curl -s -o /dev/null "$BASE_URL"; then
+        print_error "Port $PORT is in use. Stop that server or run with CHECK_PORT=<free port>."
+        exit 1
+    fi
+
     print_step "Starting API (dummy predictor, throwaway database) on port $PORT..."
     DATABASE_URL="sqlite:///$DB_DIR/check.db" ML_PREDICTOR=dummy \
         uv run uvicorn app.main:app --app-dir src --port "$PORT" >"$SERVER_LOG" 2>&1 &
     SERVER_PID=$!
 
     for _ in $(seq 1 30); do
-        if curl -sf "http://127.0.0.1:$PORT/docs" >/dev/null; then
+        if curl -sf "$BASE_URL/docs" >/dev/null; then
             print_success "API is up"
             return 0
         fi
@@ -99,7 +105,7 @@ run_step "Unit tests" "uv run pytest" uv run pytest
 
 start_server
 run_step "API tests (Bruno)" "cd $BRUNO_DIR && npx @usebruno/cli run --env local" \
-    bash -c "cd '$BRUNO_DIR' && npx --yes @usebruno/cli run --env local"
+    bash -c "cd '$BRUNO_DIR' && npx --yes @usebruno/cli run --env local --env-var baseUrl=$BASE_URL"
 
 print_header "ALL CHECKS PASSED ✓"
 echo -e "${GREEN}✓ Lint + format (ruff)${NC}"

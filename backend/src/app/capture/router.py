@@ -1,19 +1,12 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.capture.repository import CaptureSession, InMemoryCaptureSessionRepository
 from app.capture.service import CaptureService
-from app.uploads import (
-    ERROR_415_PAGE,
-    PAGE_TYPES,
-    UPLOAD_ERRORS,
-    ErrorResponse,
-    ImageUpload,
-    capped_upload,
-)
+from app.uploads import UPLOAD_ERRORS, ErrorResponse, ImageUpload, capped_page
 
 ERROR_404 = "This phone link no longer works. Make a new one on your computer."
 NOT_FOUND: dict[int | str, dict[str, Any]] = {
@@ -61,10 +54,8 @@ async def get_capture_session(
 async def upload_capture_image(
     session_id: str,
     service: Service,
-    upload: Annotated[ImageUpload, Depends(capped_upload)],
+    upload: Annotated[ImageUpload, Depends(capped_page)],
 ) -> CaptureSessionResponse:
-    if upload.content_type not in PAGE_TYPES:
-        raise HTTPException(status_code=415, detail=ERROR_415_PAGE)
     session = service.upload(session_id, upload.content, upload.content_type)
     return CaptureSessionResponse.of(session)
 

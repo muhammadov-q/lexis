@@ -8,19 +8,18 @@ from sqlalchemy.orm import Session
 
 from app.auth.router import NOT_SIGNED_IN, CurrentUser
 from app.db import get_db
-from app.prediction import PredictionItem, get_aligner, get_predictor, get_translator
+from app.prediction import (
+    MODEL_FAILED,
+    PredictionItem,
+    get_aligner,
+    get_predictor,
+    get_translator,
+)
 from app.recognitions.models import Recognition
 from app.recognitions.repository import RecognitionRepository
 from app.recognitions.service import HistoryEntry, LineNotFound, RecognitionService
 from app.search import MAX_QUERY_LENGTH
-from app.uploads import (
-    ERROR_415_PAGE,
-    PAGE_TYPES,
-    UPLOAD_ERRORS,
-    ErrorResponse,
-    ImageUpload,
-    capped_upload,
-)
+from app.uploads import UPLOAD_ERRORS, ErrorResponse, ImageUpload, capped_page
 from app.vocabulary.repository import VocabularyRepository
 from ml import AbstractPredictor
 from ml.aligner import AbstractAligner
@@ -93,15 +92,13 @@ async def recognition_not_found(_request: Request, _exc: Exception) -> JSONRespo
     return JSONResponse(status_code=404, content={"detail": ERROR_404})
 
 
-@router.post("", status_code=201, responses=UPLOAD_ERRORS)
+@router.post("", status_code=201, responses={**UPLOAD_ERRORS, **MODEL_FAILED})
 def create_recognition(
     user: CurrentUser,
     service: Service,
-    upload: Annotated[ImageUpload, Depends(capped_upload)],
+    upload: Annotated[ImageUpload, Depends(capped_page)],
     predictor: Annotated[AbstractPredictor, Depends(get_predictor)],
 ) -> RecognitionResponse:
-    if upload.content_type not in PAGE_TYPES:
-        raise HTTPException(status_code=415, detail=ERROR_415_PAGE)
     try:
         recognition = service.recognize(user.id, upload, predictor)
     except ValueError as e:

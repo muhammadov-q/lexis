@@ -1,67 +1,26 @@
-# Backend for ASE project
+# Lexis backend
 
-Small FastAPI service exposing a mock `/predict` endpoint, taking in parameter an image and answering something.
-
-## Structure
-
-```bash
-backend/
-├── pyproject.toml
-├── uv.lock
-├── src/app/main.py          # FastAPI app
-├── tests/                   # pytest tests
-│   ├── conftest.py
-│   └── integration/
-└── bruno/                   # Bruno API tests
-    ├── bruno.json
-    ├── environments/local.bru
-    └── predict/
-```
+FastAPI service behind the web and mobile apps. It reads a page image with the model you choose, and keeps accounts, a results history and a vocabulary in SQLite.
 
 ## Setup
 
-Install `uv` on the system the way you prefer. If you use nixos, you may use the `shell.nix` file to setup.
-
-## Install dependencies
+You need Python 3.13 and [uv](https://docs.astral.sh/uv/). On NixOS, `shell.nix` gives you both.
 
 ```bash
 cd backend
 uv sync
 ```
 
-This create `.venv` and add everything in `uv.lock`.
-
-## Install Bruno-cli
-
-Via npm
-
-```bash
-npm install -g @usebruno/cli
-bru --version
-```
-
-On nixos, you may found it on the packages.
-
-## Train the k-NN
-
-> [!IMPORTANT]
-> You must train the k-nn **before** starting the API with the knn predictor. Skipping this step will result in a `FileNotFoundError`. You only need to do it once (and when you want to retrain the model).
-
-Training take around 20 seconds on a Lenovo IdeaPad Pro 5.
-
-```bash
-cd backend
-uv run src/ml/train_knn.py
-```
+This creates `.venv` with everything in `uv.lock`. The Bruno API tests also need Node.js (`npx`).
 
 ## Run the API
 
-Start the API with the knn predictor (requires the training step above),
-
 ```bash
 cd backend
-ML_PREDICTOR="knn" uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload
 ```
+
+The API listens on port 8000, with Swagger documentation at http://localhost:8000/docs. It creates the database on its first start. Without `ML_PREDICTOR` the default model is `dummy`, which returns the same six digits whatever you upload.
 
 For the word by word demo, run the `eparchos` mock. It ignores the uploaded image and always returns the 139 words of Eparchos page 6791 with their translations, so upload that page (`6791 (1).png` from the [Eparchos dataset](https://zenodo.org/records/4095301)) for the boxes to line up.
 
@@ -82,8 +41,6 @@ done
 ML_PREDICTOR="kraken" uv run uvicorn app.main:app --reload
 ```
 
-`KRAKEN_MODEL=/path/to/model.safetensors` uses another kraken recognition model.
-
 To compare, `kraken-base` reads with the same model before fine-tuning ([model card](../docs/models/ppocrv6-small.md)). It needs the `ml` dependencies too, and its own weights from Zenodo:
 
 ```bash
@@ -91,6 +48,25 @@ cd backend
 curl -fL --create-dirs -o src/ml/models/ppocrv6_small.safetensors \
   https://zenodo.org/records/21788405/files/small.safetensors
 ```
+
+The `knn` model reads handwritten digits ([model card](../docs/models/KNN.md)). Train it once before you use it, which takes about 20 seconds on a laptop:
+
+```bash
+cd backend
+uv run src/ml/train_knn.py
+```
+
+## Configuration
+
+The backend reads these environment variables. None of them is a secret, and nothing reads a `.env` file.
+
+| Variable          | Default                                     | What it does                                                                            |
+| ----------------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `ML_PREDICTOR`    | `dummy`                                     | The default model: `dummy`, `eparchos`, `knn`, `kraken`, `kraken-base` or `claude-code` |
+| `DATABASE_URL`    | `backend/data/lexis.db`                     | Another database file, for example `sqlite:////tmp/scratch.db`                          |
+| `KRAKEN_MODEL`    | `src/ml/models/kraken_eparchos.safetensors` | Another kraken recognition model                                                        |
+| `RUN_CLAUDE_CODE` | unset                                       | `1` makes `pytest` also run the tests that call Claude Code                             |
+| `CHECK_PORT`      | `8000`                                      | The port `check.sh` starts its test server on                                           |
 
 ## Choose a model
 
@@ -107,16 +83,54 @@ curl -F image=@page.png -F model=kraken http://localhost:8000/predict
 
 The default model loads when the API starts, the others on their first page, which takes a few seconds longer. A loaded model stays in memory until the API stops. On a laptop, kraken took 4 to 5 GB while reading, and about 5.5 GB with both kraken models loaded.
 
+To add a model, add its predictor to `PREDICTORS` in `src/ml/factory.py`. Give it a `display_name` in plain words with the engine in brackets, and a `description` that a reader understands: what it does, what you get back and how long it takes. Set `demo = True` if it ignores the uploaded page, and add an `is_available` if it needs files. If it fails for a reason outside the page, such as a timeout, raise `ModelFailed` and the API answers 502 with your message.
+
 ## Read with Claude Code
 
 `claude-code` reads a page with Claude Opus 5.5 through Claude Code on your computer ([model card](../docs/models/claude-code.md)). kraken finds the lines and word boxes. Claude reads the words, translates each word, and translates each line so it reads naturally. The web app shows the line translations under each line in its translation view. It is listed once kraken works (see above) and the `claude` command is installed and signed in. It uses your Claude Code plan, not an API key.
 
-- A page takes one to two minutes.
+- A page takes one to two minutes. After 280 seconds, or if Claude Code fails, the API answers 502 with the reason.
 - The page is sent to Anthropic. Use it on your own computer with your own login, never on a shared server for other people.
 - Claude Code gets no tools. The page goes inside the request, so writing on a page can't make it open a file or run anything.
-- `RUN_CLAUDE_CODE=1 uv run pytest` also runs the tests that call Claude Code.
 
-To add a model, add its predictor to `PREDICTORS` in `src/ml/factory.py`. Give it a `display_name` in plain words with the engine in brackets, and a `description` that a reader understands: what it does, what you get back and how long it takes. Set `demo = True` if it ignores the uploaded page, and add an `is_available` if it needs files.
+## Endpoints
+
+| Endpoint                                                         | Sign-in | What it does                                                                     |
+| ---------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| `GET /models`                                                    | no      | The models this install can run, and the default                                 |
+| `POST /predict`                                                  | no      | Reads a page and saves nothing. The mobile app uses it as a guest                |
+| `POST /auth/sign-up`, `/auth/sign-in`, `/auth/sign-out`          | no      | Accounts. Sign-up and sign-in set the `lexis_session` cookie, sign-out clears it |
+| `GET /auth/me`                                                   | yes     | The signed-in user                                                               |
+| `POST /recognitions`                                             | yes     | Reads a page and saves it in your history, image included                        |
+| `GET /recognitions`                                              | yes     | Your results, newest first. `?q=` searches them                                  |
+| `GET /recognitions/{id}`, `/recognitions/{id}/image`             | yes     | One result, and its page as uploaded                                             |
+| `PUT /recognitions/{id}/lines/{line}`                            | yes     | Corrects a misread line with `{"text": "..."}`                                   |
+| `POST /vocabulary`                                               | yes     | Saves a word from one of your results, with an optional note                     |
+| `GET /vocabulary`                                                | yes     | Your words, newest first. `?q=` searches them                                    |
+| `GET`, `PATCH` (the note), `DELETE /vocabulary/{id}`             | yes     | One word                                                                         |
+| `POST /capture-sessions`, `GET`, `DELETE /capture-sessions/{id}` | no      | A session for the QR code that lets a phone send a photo to the web app          |
+| `PUT`, `GET /capture-sessions/{id}/image`                        | no      | The phone sends its photo, the web app fetches it                                |
+
+- Pages are JPG, PNG or TIFF, up to 50 MB. `/predict` takes any image type.
+- Errors come back as `{"detail": "..."}` with a message the apps can show as it is: 400 empty file, 401 not signed in or a wrong password, 404 not yours or gone, 409 already exists, 413 too large, 415 wrong file type, 422 an unknown model, a page the model can't read, a word that isn't there or a line without words, 502 the model failed. When the request itself doesn't fit the schema, the 422 has FastAPI's list of problems instead.
+- The history search looks in file names, words, their dictionary forms and translations, and line translations. The vocabulary search looks in the word, its translation, its dictionary form and your note. Both ignore case, accents and breathings (`εστι` finds `ἐστί`), and every term must match. A history result found by `q` has `matched_word`, the index of the first word that matched, so the web app can open the page at that word.
+- A line correction uses the `line` of its words. kraken lines the new text up with the page to find each word's box (forced alignment); without the kraken models the line is shared out by word length. Words you changed come back with `corrected: true` and no confidence. Words you left as they were keep what the model said, and saved vocabulary words keep pointing at their place.
+- A word is saved once, without the punctuation around it, so a second `ἐστί,` gets a 409.
+- Capture sessions and their last photo are kept in memory, so a restart drops them, and they end 30 minutes after the last photo.
+- Sign-in rules are in `docs/architecture/authentication.md`.
+
+## Database
+
+The backend stores accounts, sessions, results and vocabulary in SQLite at `data/lexis.db` (not committed). It creates the file and runs any pending migrations when it starts, so there's no setup step. Delete `data/` to start over.
+
+After changing a model in `src/app/*/models.py`, add a migration and read it before committing. The command compares the models with your local database, so start the backend once first:
+
+```bash
+cd backend
+uv run alembic revision --autogenerate -m "describe the change"
+```
+
+The tables and how to change them are in `docs/architecture/database.md`.
 
 ## Measure a model
 
@@ -133,76 +147,58 @@ Use `--split test` only for the final numbers of a model, and `--true-lines` to 
 
 ## Run the tests
 
-### pytest (no server needed)
+`check.sh` runs what CI runs: install, ruff, mypy, pytest, and the Bruno API tests against a server it starts with the `dummy` model and a throwaway database. The pre-push hook runs it too. If port 8000 is taken, it stops and asks for another port:
+
+```bash
+cd backend
+bash check.sh
+CHECK_PORT=8001 bash check.sh
+CHECK_PORT=8001 git push
+```
+
+On their own:
 
 ```bash
 cd backend
 uv run pytest
-uv run pytest --cov --cov-report=term-missing   # with coverage
-```
-
-### Type check
-
-```bash
-cd backend
+uv run pytest --cov --cov-report=term-missing
 uv run mypy
+uv run ruff check && uv run ruff format --check
 ```
 
-mypy runs in strict mode (settings in `pyproject.toml`), so new functions need type annotations. Tests are checked too, but their functions don't need annotations.
+mypy runs in strict mode (settings in `pyproject.toml`), so new functions need type annotations. Tests are checked too, but their functions don't need annotations. More on the tests in `docs/architecture/testing.md`.
 
-### Bruno (needs the API)
+To run Bruno by hand, start the API with the `dummy` model and a throwaway database, then:
 
 ```bash
-# terminal 1
-cd backend
-ML_PREDICTOR="knn" uv run uvicorn app.main:app --reload
-
-# terminal 2
 cd backend/bruno
-bru run --env local
+npx @usebruno/cli run --env local
 ```
 
-## Database
+`--env-var baseUrl=http://127.0.0.1:8001` points it at another port.
 
-The backend stores accounts in SQLite at `data/lexis.db` (not committed). It creates the file and runs any pending migrations when it starts, so there's no setup step. Set `DATABASE_URL` to use another file; delete `data/` to start over.
+## Code layout
 
-After changing a model in `src/app/auth/models.py`, add a migration and read it before committing. The command compares the models with your local database, so start the backend once first:
-
-```bash
-cd backend
-uv run alembic revision --autogenerate -m "describe the change"
+```text
+backend/
+├── check.sh                  the checks CI runs
+├── bruno/                    API tests, one folder per endpoint group
+└── src/
+    ├── app/                  the FastAPI app
+    │   ├── main.py           wires the routers together
+    │   ├── prediction.py     GET /models, POST /predict and the model choice
+    │   ├── uploads.py        reads uploads, with the type and size checks
+    │   ├── search.py         the accent-free search
+    │   ├── auth/             one folder per feature: router, service,
+    │   ├── recognitions/     repository and database models
+    │   ├── vocabulary/
+    │   ├── capture/
+    │   ├── migrations/
+    │   └── tests/
+    └── ml/                   the models, the benchmark, k-NN training and notebooks
+        ├── factory.py        the list of models
+        ├── data/             the Eparchos split, page 6791 and the glossary
+        └── tests/
 ```
 
-More in `docs/architecture/database.md`.
-
-## Sign-in
-
-`/auth/sign-up`, `/auth/sign-in`, `/auth/sign-out` and `/auth/me` handle accounts. A signed-in browser holds the `lexis_session` cookie. The code is in `src/app/auth/`, the rules in `docs/architecture/authentication.md`.
-
-## Results history
-
-`/recognitions` reads a page like `/predict` and also saves it for the signed-in user, image included. `GET /recognitions` lists your results, newest first, and `?q=` searches their file names, words and translations like the vocabulary search below. Each result found this way has `matched_word`, the index of the first word that matched, so the web app can open the page at that word. `GET /recognitions/{id}` and `/recognitions/{id}/image` return one. The web app uses these; `/predict` stays open for the mobile app. The code is in `src/app/recognitions/`.
-
-`PUT /recognitions/{id}/lines/{line}` with `{"text": "..."}` corrects a misread line (`line` is the `line` of its words). kraken lines the new text up with the page to find each word's box (forced alignment); without the kraken models the line is shared out by word length. Words you changed come back with `corrected: true` and no confidence. Words you left as they were keep what the model said, and saved vocabulary words keep pointing at their place.
-
-## Vocabulary
-
-`POST /vocabulary` with `recognition_id`, `word_index` and an optional `note` saves a word from one of your results, with its gloss and where it came from. `GET /vocabulary` lists your words, newest first, and `?q=` searches them in the word, its translation, its dictionary form and your note, ignoring case, accents and breathings (`εστι` finds `ἐστί`). `GET`, `PATCH` (the note) and `DELETE /vocabulary/{id}` work on one. A word is saved once, without the punctuation around it, so a second `ἐστί,` gets a 409. The code is in `src/app/vocabulary/`.
-
-## Phone capture sessions
-
-`/capture-sessions` lets a phone send photos to the web app (the "Use your phone" QR code). Sessions
-and their last photo are kept in memory, so a restart drops them, and they end 30 minutes after the
-last photo. The code is in `src/app/capture/`.
-
-## API Documentation
-
-After running the server,
-
-```bash
-# terminal 1
-cd backend
-ML_PREDICTOR="knn" uv run uvicorn app.main:app --reload
-```
-
-you may find the Swagger documentation at the adress: [http://localhost:8000/docs](http://localhost:8000/docs).
+Routes stay thin: services hold the logic and repositories hold all database access. The patterns are in `docs/architecture/design-patterns.md`.

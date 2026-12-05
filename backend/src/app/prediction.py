@@ -1,10 +1,13 @@
 from dataclasses import asdict
 from functools import cache
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import Depends, Form, HTTPException
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
+from starlette.concurrency import run_in_threadpool
 
+from app.uploads import UPLOAD_ERRORS, ErrorResponse, capped_image
 from ml import (
     AbstractPredictor,
     ModelInfo,
@@ -16,6 +19,12 @@ from ml.aligner import AbstractAligner, create_aligner
 from ml.predictor import Prediction
 from ml.translating_predictor import TranslatingPredictor
 from ml.translator import AbstractTranslator, GlossaryTranslator
+
+MODEL_FAILED: dict[int | str, dict[str, Any]] = {
+    502: {"model": ErrorResponse, "description": "The model could not read the page"}
+}
+
+router = APIRouter(tags=["prediction"])
 
 translator = GlossaryTranslator()
 
@@ -107,3 +116,38 @@ class PredictionItem(BaseModel):
             else GlossResponse(**asdict(result.gloss)),
             line_translation=result.line_translation,
         )
+
+
+class PredictResponse(BaseModel):
+    predictions: list[PredictionItem]
+    model_version: str
+
+
+async def model_failed(_request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(status_code=502, content={"detail": str(exc)})
+
+
+@router.get("/models")
+def list_models(
+    registry: Annotated[ModelRegistry, Depends(get_registry)],
+) -> ModelsResponse:
+    return ModelsResponse(
+        models=[ModelResponse.of(m) for m in registry.available()],
+        default_model=registry.default,
+    )
+
+
+@router.post("/predict", responses={**UPLOAD_ERRORS, **MODEL_FAILED})
+async def predict(
+    content: Annotated[bytes, Depends(capped_image)],
+    predictor: Annotated[AbstractPredictor, Depends(get_predictor)],
+) -> PredictResponse:
+    try:
+        results = await run_in_threadpool(predictor.predict, content)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+    return PredictResponse(
+        predictions=[PredictionItem.of(r) for r in results],
+        model_version=predictor.model_version,
+    )
