@@ -15,7 +15,8 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image, ImageOps
 
-from ml.kraken_predictor import KrakenPredictor, ink_box
+from ml.aligner import LineBox, around, split_box
+from ml.kraken_predictor import KrakenPredictor
 from ml.predictor import AbstractPredictor, Box, Prediction
 from ml.translator import Gloss
 
@@ -24,7 +25,6 @@ EFFORT = "medium"
 MAX_SIDE = 1568
 TIMEOUT_S = 280
 
-LineBox = tuple[int, int, int, int]
 Run = Callable[[list[str], str], str]
 
 WORD_FIELDS = ("text", "lemma", "translation", "definition")
@@ -154,25 +154,7 @@ def scaled(box: LineBox, scale: float) -> LineBox:
 
 
 def line_box(words: Sequence[Prediction]) -> LineBox:
-    return (
-        min(w.box[0] for w in words),
-        min(w.box[1] for w in words),
-        max(w.box[0] + w.box[2] for w in words),
-        max(w.box[1] + w.box[3] for w in words),
-    )
-
-
-def split_box(texts: Sequence[str], box: LineBox, gray: NDArray[np.uint8]) -> list[Box]:
-    x0, y0, x1, y1 = box
-    weights = [len(text) + 1 for text in texts]
-    total = sum(weights)
-    boxes = []
-    left = float(x0)
-    for weight in weights:
-        right = left + (x1 - x0) * weight / total
-        boxes.append(ink_box(gray, int(left), y0, int(right), y1))
-        left = right
-    return boxes
+    return around([w.box for w in words])
 
 
 def place_words(

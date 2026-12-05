@@ -11,6 +11,7 @@ import { useElapsed } from '@/hooks/use-elapsed'
 import type { ModelChoice } from '@/hooks/use-models'
 import type { useRecognize } from '@/hooks/use-recognitions'
 import type { WordSelection } from '@/hooks/use-word-selection'
+import type { Prediction } from '@/lib/api/predict'
 import { formatDuration } from '@/lib/format'
 import type { ImageSource } from '@/lib/image-file'
 import { describeRecognitionError } from './describe-error'
@@ -22,6 +23,7 @@ export type PageStatus = 'none' | 'cropping' | 'ready'
 interface RecognitionPanelProps {
   page: PageStatus
   run: ReturnType<typeof useRecognize>
+  recognition?: Prediction
   models: ModelChoice
   selection: WordSelection
   image?: ImageSource
@@ -33,6 +35,7 @@ interface RecognitionPanelProps {
 export function RecognitionPanel({
   page,
   run,
+  recognition,
   models,
   selection,
   image,
@@ -46,7 +49,7 @@ export function RecognitionPanel({
     return (
       <Card className="space-y-6 lg:sticky lg:top-8">
         <RecognitionResult
-          recognition={run.data.recognition}
+          recognition={recognition ?? run.data.recognition}
           selection={selection}
           image={image}
           durationMs={run.data.durationMs}

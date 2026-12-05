@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeRecognition } from '@/test/recognitions'
 import {
+  correctLine,
   getRecognition,
   listRecognitions,
   recognitionImageUrl,
@@ -59,6 +60,17 @@ describe('recognitions API', () => {
 
     await expect(getRecognition(7)).resolves.toMatchObject({ id: 7 })
     expect(call(fetch)[0]).toBe('/api/recognitions/7')
+  })
+
+  it('puts the corrected text of a line as JSON', async () => {
+    const fetch = stubFetch(makeRecognition({ id: 7 }))
+
+    await expect(correctLine(7, 2, 'καὶ ἡ ψυχὴ')).resolves.toMatchObject({ id: 7 })
+
+    const [url, init] = call(fetch)
+    expect(url).toBe('/api/recognitions/7/lines/2')
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(init.body as string)).toEqual({ text: 'καὶ ἡ ψυχὴ' })
   })
 
   it('points at the saved image through the proxy', () => {

@@ -19,6 +19,7 @@ const word = (text: string, line = 0, probabilities: Record<string, number> = {}
   line,
   gloss: null,
   line_translation: null,
+  corrected: false,
 })
 
 const page = [word('Φύσις', 0), word('ἐστί', 0), word('δύναμις', 1)]

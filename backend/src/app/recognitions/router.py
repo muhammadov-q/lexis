@@ -8,10 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.auth.router import NOT_SIGNED_IN, CurrentUser
 from app.db import get_db
-from app.prediction import PredictionItem, get_predictor
+from app.prediction import PredictionItem, get_aligner, get_predictor, get_translator
 from app.recognitions.models import Recognition
 from app.recognitions.repository import RecognitionRepository
-from app.recognitions.service import HistoryEntry, RecognitionService
+from app.recognitions.service import HistoryEntry, LineNotFound, RecognitionService
 from app.search import MAX_QUERY_LENGTH
 from app.uploads import (
     ERROR_415_PAGE,
@@ -21,9 +21,13 @@ from app.uploads import (
     ImageUpload,
     capped_upload,
 )
+from app.vocabulary.repository import VocabularyRepository
 from ml import AbstractPredictor
+from ml.aligner import AbstractAligner
+from ml.translator import AbstractTranslator
 
 ERROR_404 = "This result is not in your history."
+MAX_LINE_LENGTH = 1000
 
 NOT_FOUND: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorResponse, "description": "Not one of your results"}
@@ -37,7 +41,7 @@ router = APIRouter(
 def get_recognition_service(
     db: Annotated[Session, Depends(get_db)],
 ) -> RecognitionService:
-    return RecognitionService(RecognitionRepository(db))
+    return RecognitionService(RecognitionRepository(db), VocabularyRepository(db))
 
 
 Service = Annotated[RecognitionService, Depends(get_recognition_service)]
@@ -75,6 +79,14 @@ class HistoryItem(RecognitionResponse):
             **RecognitionResponse.of(entry.recognition).model_dump(),
             matched_word=entry.matched_word,
         )
+
+
+class LineCorrection(BaseModel):
+    text: str = Field(
+        min_length=1,
+        max_length=MAX_LINE_LENGTH,
+        description="The line as it is written on the page, words split by spaces",
+    )
 
 
 async def recognition_not_found(_request: Request, _exc: Exception) -> JSONResponse:
@@ -139,3 +151,32 @@ def download_recognition_image(
     return Response(
         content=image, media_type=content_type, headers={"Cache-Control": "no-store"}
     )
+
+
+@router.put(
+    "/{recognition_id}/lines/{line}",
+    responses={
+        404: {"model": ErrorResponse, "description": "Not one of your results"},
+        422: {"model": ErrorResponse, "description": "No words in the line"},
+    },
+)
+def correct_line(
+    recognition_id: int,
+    line: int,
+    correction: LineCorrection,
+    user: CurrentUser,
+    service: Service,
+    aligner: Annotated[AbstractAligner, Depends(get_aligner)],
+    translator: Annotated[AbstractTranslator, Depends(get_translator)],
+) -> RecognitionResponse:
+    try:
+        recognition = service.correct_line(
+            user.id, recognition_id, line, correction.text, aligner, translator
+        )
+    except LineNotFound as e:
+        raise HTTPException(
+            status_code=404, detail=f"This result has no line {line + 1}."
+        ) from e
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    return RecognitionResponse.of(recognition)

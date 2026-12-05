@@ -68,7 +68,11 @@ function SavedReading({ recognition, word }: { recognition: Recognition; word: n
             />
           )}
         </div>
-        <Transcript words={recognition.predictions} selection={selection} />
+        <Transcript
+          words={recognition.predictions}
+          selection={selection}
+          recognitionId={recognition.id}
+        />
       </div>
       <Card className="lg:sticky lg:top-8">
         <RecognitionResult

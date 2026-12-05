@@ -27,17 +27,18 @@ tests {
     expect(predictions.map((p) => p.text)).to.eql(["2", "5", "0", "0", "0", "0"]);
   });
 
-  test("each prediction has text, probabilities, box, line, gloss and line translation", function () {
+  test("each prediction has text, probabilities, box, line, gloss, line translation and corrected", function () {
     for (const p of predictions) {
-      expect(p).to.have.all.keys("text", "probabilities", "box", "line", "gloss", "line_translation");
+      expect(p).to.have.all.keys("text", "probabilities", "box", "line", "gloss", "line_translation", "corrected");
       expect(p.box).to.have.all.keys("x", "y", "w", "h");
     }
   });
 
-  test("digits have no gloss and sit on the first line", function () {
+  test("digits have no gloss, sit on the first line and are the model's", function () {
     for (const p of predictions) {
       expect(p.gloss).to.eql(null);
       expect(p.line).to.eql(0);
+      expect(p.corrected).to.eql(false);
     }
   });
 

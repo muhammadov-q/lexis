@@ -106,17 +106,44 @@ def test_a_given_line_gets_a_baseline_at_three_quarters_of_its_height():
     assert straight_baseline(polygon) == [(10, 50), (110, 50)]
 
 
+@pytest.fixture
+def line_model(monkeypatch, tmp_path):
+    path = tmp_path / "blla.mlmodel"
+    path.touch()
+    monkeypatch.setattr("ml.kraken_predictor.LINE_MODEL_PATH", path)
+    return path
+
+
 def test_missing_model_says_where_it_looked(tmp_path):
     with pytest.raises(FileNotFoundError, match="nope.safetensors"):
         KrakenPredictor(tmp_path / "nope.safetensors")
 
 
-def test_available_with_the_extra_and_the_model(monkeypatch, tmp_path):
+def test_missing_line_model_says_where_it_looked(monkeypatch, tmp_path):
+    weights = tmp_path / "weights.safetensors"
+    weights.touch()
+    monkeypatch.setattr(
+        "ml.kraken_predictor.LINE_MODEL_PATH", tmp_path / "lines.mlmodel"
+    )
+    with pytest.raises(FileNotFoundError, match="lines.mlmodel"):
+        KrakenPredictor(weights)
+
+
+def test_available_with_the_extra_and_the_models(monkeypatch, tmp_path, line_model):
     weights = tmp_path / "weights.safetensors"
     weights.touch()
     monkeypatch.setenv("KRAKEN_MODEL", str(weights))
     monkeypatch.setattr("ml.kraken_predictor.find_spec", lambda _: object())
     assert KrakenPredictor.is_available()
+
+
+def test_not_available_without_the_line_model(monkeypatch, tmp_path, line_model):
+    weights = tmp_path / "weights.safetensors"
+    weights.touch()
+    monkeypatch.setenv("KRAKEN_MODEL", str(weights))
+    monkeypatch.setattr("ml.kraken_predictor.find_spec", lambda _: object())
+    line_model.unlink()
+    assert not KrakenPredictor.is_available()
 
 
 def test_not_available_without_the_model(monkeypatch, tmp_path):
@@ -145,7 +172,7 @@ def test_base_model_ignores_the_fine_tuned_model_setting(monkeypatch, tmp_path):
     assert KrakenBasePredictor.weights_path() == BASE_MODEL_PATH
 
 
-def test_base_model_is_available_once_downloaded(monkeypatch, tmp_path):
+def test_base_model_is_available_once_downloaded(monkeypatch, tmp_path, line_model):
     weights = tmp_path / "base.safetensors"
     monkeypatch.setattr("ml.kraken_predictor.BASE_MODEL_PATH", weights)
     monkeypatch.setattr("ml.kraken_predictor.find_spec", lambda _: object())
