@@ -28,8 +28,8 @@ sequenceDiagram
 | `frontend/src/hooks/use-recognitions.ts` | TanStack Query hooks. All server state goes through hooks.                             |
 | `frontend/src/components/recognition/`   | The upload and recognition flow.                                                       |
 | `frontend/src/components/transcript/`    | The transcript with its line editor, the word boxes on the page and the word panel.    |
-| `frontend/src/components/history/`       | The results history (`/dashboard/history`) and one saved result.                       |
-| `frontend/src/components/vocabulary/`    | The vocabulary (`/dashboard/vocabulary`), one saved word, and the note on a word.      |
+| `frontend/src/components/history/`       | The results history (`/dashboard/history`) and its search, and one saved result.       |
+| `frontend/src/components/vocabulary/`    | The vocabulary (`/dashboard/vocabulary`) and its search, one saved word, its note.     |
 | `frontend/src/components/phone-capture/` | The QR code dialog on the computer and the camera page on the phone (`/capture/[id]`). |
 | `frontend/src/components/ui/`            | shadcn primitives plus `LoadingOrb` and `Skeleton`.                                    |
 | `frontend/src/components/auth/`          | Sign-in and sign-up forms, the sign-out button and the account card in the sidebar.    |
@@ -59,6 +59,7 @@ Every page uses the same parts for these, so they look and read the same everywh
 | Loading | `Skeleton` (`frontend/src/components/ui/skeleton.tsx`)      | Stands in for content that is loading, in the same shape, so nothing jumps when the data arrives.                    |
 | Empty   | `EmptyState` (`frontend/src/components/empty-state.tsx`)    | Says what is missing and links to the next step, like Read a page when the history is empty.                         |
 | Guest   | `SignInPrompt` (`frontend/src/components/empty-state.tsx`)  | An `EmptyState` that links to Sign in, for a 401.                                                                    |
+| Search  | `NoMatches` (`frontend/src/components/empty-state.tsx`)     | A search that found nothing: what was searched and Clear search.                                                     |
 | Error   | `ErrorNotice` (`frontend/src/components/error-notice.tsx`)  | An alert with a title, the reason and, where it helps, an action like Try again.                                     |
 | Success | the result itself, or a toast (`sonner`)                    | A result replaces the waiting state. Short confirmations, like a photo from the phone or a removed word, are toasts. |
 

@@ -1,11 +1,12 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   addToVocabulary,
   getVocabularyWord,
   listVocabulary,
   removeFromVocabulary,
+  searchVocabulary,
   updateVocabularyNote,
   type VocabularyWord,
 } from '@/lib/api/vocabulary'
@@ -18,6 +19,17 @@ export function useVocabulary() {
   return useQuery({
     queryKey: VOCABULARY_KEY,
     queryFn: ({ signal }) => listVocabulary(signal),
+    retry: false,
+  })
+}
+
+export function useVocabularySearch(query: string) {
+  return useQuery({
+    queryKey: [...VOCABULARY_KEY, 'search', query],
+    queryFn: ({ signal }) => searchVocabulary(query, signal),
+    enabled: query !== '',
+    placeholderData: keepPreviousData,
+    gcTime: 0,
     retry: false,
   })
 }
