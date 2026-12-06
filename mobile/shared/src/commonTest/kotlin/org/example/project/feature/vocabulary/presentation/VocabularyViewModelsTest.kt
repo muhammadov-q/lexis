@@ -7,11 +7,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import lexis.shared.generated.resources.Res
+import lexis.shared.generated.resources.vocabulary_error_network
 import lexis.shared.generated.resources.vocabulary_error_unauthorized
 import org.example.project.common.presentation.ui.helpers.UiText
 import org.example.project.core.network.ApiException
@@ -20,6 +23,7 @@ import org.example.project.feature.auth.domain.session.AuthSessionStore
 import org.example.project.feature.vocabulary.domain.model.VocabularyWord
 import org.example.project.feature.vocabulary.domain.model.WordSource
 import org.example.project.feature.vocabulary.domain.repository.VocabularyRepository
+import org.example.project.feature.vocabulary.presentation.list.SEARCH_DELAY_MS
 import org.example.project.feature.vocabulary.presentation.list.VocabularyEvent
 import org.example.project.feature.vocabulary.presentation.list.VocabularyViewModel
 import org.example.project.feature.vocabulary.presentation.note.WordNoteEvent
@@ -107,6 +111,122 @@ class VocabularyViewModelsTest {
     }
 
     @Test
+    fun typingSearchesOnceThePauseIsOver() = runVocabularyTest {
+        val repository = FakeVocabularyRepository(SAVED, matches = { q -> if (q == "εστι") listOf(ESTIN) else emptyList() })
+        val viewModel = loadedList(repository)
+
+        viewModel.onEvent(VocabularyEvent.QueryChanged("εστι"))
+        advanceTimeBy(SEARCH_DELAY_MS - 1)
+        runCurrent()
+        assertTrue(repository.searches.isEmpty())
+        assertNull(viewModel.state.value.found)
+
+        advanceUntilIdle()
+
+        assertEquals(listOf("εστι"), repository.searches)
+        assertEquals(listOf("ἐστίν"), viewModel.state.value.found?.map { it.word })
+        assertEquals(3, viewModel.state.value.words?.size)
+    }
+
+    @Test
+    fun onlyTheLastQueryIsSentTrimmed() = runVocabularyTest {
+        val repository = FakeVocabularyRepository(SAVED)
+        val viewModel = loadedList(repository)
+
+        viewModel.onEvent(VocabularyEvent.QueryChanged("λ"))
+        viewModel.onEvent(VocabularyEvent.QueryChanged("λο"))
+        viewModel.onEvent(VocabularyEvent.QueryChanged(" λογ "))
+        advanceUntilIdle()
+
+        assertEquals(listOf("λογ"), repository.searches)
+        assertEquals(" λογ ", viewModel.state.value.query)
+    }
+
+    @Test
+    fun spacesAloneDontSearch() = runVocabularyTest {
+        val repository = FakeVocabularyRepository(SAVED)
+        val viewModel = loadedList(repository)
+
+        viewModel.onEvent(VocabularyEvent.QueryChanged("   "))
+        advanceUntilIdle()
+
+        assertTrue(repository.searches.isEmpty())
+        assertNull(viewModel.state.value.found)
+    }
+
+    @Test
+    fun noMatchesKeepsTheTermAndClearingShowsEveryWord() = runVocabularyTest {
+        val repository = FakeVocabularyRepository(SAVED)
+        val viewModel = loadedList(repository)
+
+        viewModel.onEvent(VocabularyEvent.QueryChanged("χάρις"))
+        advanceUntilIdle()
+        assertEquals(emptyList(), viewModel.state.value.found)
+        assertEquals("χάρις", viewModel.state.value.search?.term)
+
+        viewModel.onEvent(VocabularyEvent.SearchCleared)
+        advanceUntilIdle()
+
+        assertEquals("", viewModel.state.value.query)
+        assertNull(viewModel.state.value.found)
+        assertEquals(3, viewModel.state.value.words?.size)
+        assertEquals(listOf("χάρις"), repository.searches)
+    }
+
+    @Test
+    fun clearingDropsASearchStillWaiting() = runVocabularyTest {
+        val repository = FakeVocabularyRepository(SAVED)
+        val viewModel = loadedList(repository)
+
+        viewModel.onEvent(VocabularyEvent.QueryChanged("λόγος"))
+        viewModel.onEvent(VocabularyEvent.SearchCleared)
+        advanceUntilIdle()
+
+        assertTrue(repository.searches.isEmpty())
+        assertNull(viewModel.state.value.found)
+    }
+
+    @Test
+    fun aFailedSearchCanBeRetried() = runVocabularyTest {
+        val repository = FakeVocabularyRepository(SAVED, matches = { listOf(LOGOS) })
+        val viewModel = loadedList(repository)
+        repository.searchError = ApiException(ApiException.NO_RESPONSE)
+
+        viewModel.onEvent(VocabularyEvent.QueryChanged("λογος"))
+        advanceUntilIdle()
+        assertEquals(UiText.Resource(Res.string.vocabulary_error_network), viewModel.state.value.searchError)
+        assertNull(viewModel.state.value.found)
+
+        repository.searchError = null
+        viewModel.onEvent(VocabularyEvent.SearchRetryRequested)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.searchError)
+        assertEquals(listOf("λόγος"), viewModel.state.value.found?.map { it.word })
+    }
+
+    @Test
+    fun removingAWordSearchesAgain() = runVocabularyTest {
+        val repository = FakeVocabularyRepository(SAVED, matches = { q -> repositoryWordsMatching(q) })
+        val viewModel = loadedList(repository)
+        viewModel.onEvent(VocabularyEvent.QueryChanged("θ"))
+        advanceUntilIdle()
+        assertEquals(listOf("θεός"), viewModel.state.value.found?.map { it.word })
+
+        repository.remove(3)
+        advanceUntilIdle()
+
+        assertEquals(listOf("θ", "θ"), repository.searches)
+        assertEquals(emptyList(), viewModel.state.value.found)
+    }
+
+    private suspend fun TestScope.loadedList(repository: FakeVocabularyRepository) =
+        VocabularyViewModel(repository, signedIn()).also {
+            it.onEvent(VocabularyEvent.LoadRequested)
+            advanceUntilIdle()
+        }
+
+    @Test
     fun theNoteFieldRefreshesWordsItAlreadyHas() = runVocabularyTest {
         val repository = FakeVocabularyRepository(listOf(word(id = 6, text = "θεός")))
         repository.setLoaded(listOf(word(id = 1, text = "λόγος")))
@@ -165,11 +285,23 @@ private fun word(id: Long, text: String, note: String = "") = VocabularyWord(
     source = WordSource(recognitionId = 7, filename = "page.png", line = 0, wordIndex = 0),
 )
 
+private val LOGOS = word(id = 1, text = "λόγος")
+private val ESTIN = word(id = 2, text = "ἐστίν")
+private val THEOS = word(id = 3, text = "θεός")
+private val SAVED = listOf(LOGOS, ESTIN, THEOS)
+
 private class FakeVocabularyRepository(
     private var serverWords: List<VocabularyWord> = emptyList(),
     private val refreshError: Exception? = null,
     private val addError: Exception? = null,
+    /** Stands in for the backend's matching, which ignores accents. */
+    private val matches: FakeVocabularyRepository.(String) -> List<VocabularyWord> = { emptyList() },
 ) : VocabularyRepository {
+    var searchError: Exception? = null
+    val searches = mutableListOf<String>()
+
+    fun repositoryWordsMatching(query: String) = serverWords.filter { it.word.startsWith(query) }
+
     private val _words = MutableStateFlow<List<VocabularyWord>?>(null)
     override val words: StateFlow<List<VocabularyWord>?> = _words
 
@@ -185,6 +317,12 @@ private class FakeVocabularyRepository(
         refreshError?.let { throw it }
         _words.value = serverWords
         return serverWords
+    }
+
+    override suspend fun search(query: String): List<VocabularyWord> {
+        searches += query
+        searchError?.let { throw it }
+        return matches(query)
     }
 
     override suspend fun get(id: Long): VocabularyWord = serverWords.first { it.id == id }

@@ -17,14 +17,18 @@ import lexis.shared.generated.resources.Res
 import lexis.shared.generated.resources.vocabulary_error_title
 import lexis.shared.generated.resources.vocabulary_header_subtitle
 import lexis.shared.generated.resources.vocabulary_header_title
+import lexis.shared.generated.resources.vocabulary_search_error_title
 import org.example.project.common.presentation.ui.helpers.asString
 import org.example.project.common.presentation.ui.theme.LexisColors
 import org.example.project.common.presentation.ui.theme.LexisSpacing
 import org.example.project.common.presentation.ui.theme.LexisTheme
+import org.example.project.feature.vocabulary.domain.model.VocabularyWord
 import org.example.project.feature.vocabulary.presentation.composables.common.VocabularyErrorCard
 import org.example.project.feature.vocabulary.presentation.composables.common.VocabularySignInPrompt
 import org.example.project.feature.vocabulary.presentation.composables.common.previewVocabularyWords
 import org.example.project.feature.vocabulary.presentation.composables.list.VocabularyEmptyCard
+import org.example.project.feature.vocabulary.presentation.composables.list.VocabularyNoMatches
+import org.example.project.feature.vocabulary.presentation.composables.list.VocabularySearchField
 import org.example.project.feature.vocabulary.presentation.composables.list.VocabularySkeleton
 import org.example.project.feature.vocabulary.presentation.composables.list.VocabularyWordList
 import org.jetbrains.compose.resources.stringResource
@@ -51,7 +55,7 @@ fun VocabularyScreen(
 
     VocabularyListContent(
         state = state,
-        onRetry = { viewModel.onEvent(VocabularyEvent.RetryRequested) },
+        onEvent = viewModel::onEvent,
         onSignInRequested = onSignInRequested,
         onCreateAccountRequested = onCreateAccountRequested,
         onOpenHistory = onOpenHistory,
@@ -62,7 +66,7 @@ fun VocabularyScreen(
 @Composable
 private fun VocabularyListContent(
     state: VocabularyContract,
-    onRetry: () -> Unit,
+    onEvent: (VocabularyEvent) -> Unit,
     onSignInRequested: () -> Unit,
     onCreateAccountRequested: () -> Unit,
     onOpenHistory: () -> Unit,
@@ -96,14 +100,55 @@ private fun VocabularyListContent(
             words == null && state.error != null -> VocabularyErrorCard(
                 title = stringResource(Res.string.vocabulary_error_title),
                 message = state.error.asString(),
-                onRetry = onRetry,
+                onRetry = { onEvent(VocabularyEvent.RetryRequested) },
             )
 
             words == null -> VocabularySkeleton()
             words.isEmpty() -> VocabularyEmptyCard(onOpenHistory)
-            else -> VocabularyWordList(words = words, onOpenWord = onOpenWord)
+            else -> SearchableWordList(state = state, words = words, onEvent = onEvent, onOpenWord = onOpenWord)
         }
     }
+}
+
+@Composable
+private fun SearchableWordList(
+    state: VocabularyContract,
+    words: List<VocabularyWord>,
+    onEvent: (VocabularyEvent) -> Unit,
+    onOpenWord: (Long) -> Unit,
+) {
+    val found = state.found
+    val searchError = state.searchError?.takeIf { state.query.isNotBlank() }
+    val clear = { onEvent(VocabularyEvent.SearchCleared) }
+
+    VocabularyWordList(
+        words = found ?: words,
+        total = words.size,
+        found = found?.size,
+        onOpenWord = onOpenWord,
+        searchField = {
+            VocabularySearchField(
+                query = state.query,
+                onQueryChange = { onEvent(VocabularyEvent.QueryChanged(it)) },
+                onClear = clear,
+            )
+        },
+        message = when {
+            searchError != null -> {
+                {
+                    VocabularyErrorCard(
+                        title = stringResource(Res.string.vocabulary_search_error_title),
+                        message = searchError.asString(),
+                        onRetry = { onEvent(VocabularyEvent.SearchRetryRequested) },
+                    )
+                }
+            }
+            found != null && found.isEmpty() -> {
+                { VocabularyNoMatches(term = state.search?.term.orEmpty(), onClear = clear) }
+            }
+            else -> null
+        },
+    )
 }
 
 @Preview(showBackground = true)
@@ -112,7 +157,7 @@ private fun VocabularyListPreview() {
     LexisTheme {
         VocabularyListContent(
             state = VocabularyContract(words = previewVocabularyWords),
-            onRetry = {},
+            onEvent = {},
             onSignInRequested = {},
             onCreateAccountRequested = {},
             onOpenHistory = {},

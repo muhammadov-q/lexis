@@ -80,6 +80,25 @@ class VocabularyRepositoryImplTest {
     }
 
     @Test
+    fun searchSendsTheQueryAndLeavesTheListAlone() = runTest {
+        val requests = mutableListOf<HttpRequestData>()
+        val repository = repository { request ->
+            requests += request
+            if (request.url.parameters["q"] == null) respondJson("[$LOGOS,$ESTIN]") else respondJson("[$ESTIN]")
+        }
+        repository.refresh()
+
+        val found = repository.search("εστι")
+
+        val search = requests.last()
+        assertEquals(HttpMethod.Get, search.method)
+        assertEquals("/vocabulary", search.url.encodedPath)
+        assertEquals("εστι", search.url.parameters["q"])
+        assertEquals(listOf("ἐστίν"), found.map { it.word })
+        assertEquals(listOf("λόγος", "ἐστίν"), repository.words.value?.map { it.word })
+    }
+
+    @Test
     fun removeDropsTheWord() = runTest {
         val repository = repository { request ->
             when (request.method) {

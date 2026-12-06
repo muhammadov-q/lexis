@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -27,6 +28,10 @@ class VocabularyApi(
 
     suspend fun list(): List<VocabularyWordDto> =
         decode(request { client.get(endpoint()) }, HttpStatusCode.OK)
+
+    /** The backend matches the word, translation, dictionary form and note, ignoring accents and case. */
+    suspend fun search(query: String): List<VocabularyWordDto> =
+        decode(request { client.get(endpoint()) { parameter("q", query) } }, HttpStatusCode.OK)
 
     suspend fun get(id: Long): VocabularyWordDto =
         decode(request { client.get(endpoint(id)) }, HttpStatusCode.OK)

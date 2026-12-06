@@ -156,6 +156,15 @@
     <string name="vocabulary_guest_message">Sign in to keep a vocabulary of the words you read, with your own notes.</string>
     <string name="vocabulary_count_word">%1$d word</string>
     <string name="vocabulary_count_words">%1$d words</string>
+    <string name="vocabulary_count_found_word">%1$d of %2$d word</string>
+    <string name="vocabulary_count_found_words">%1$d of %2$d words</string>
+    <string name="vocabulary_search_label">Search your words</string>
+    <string name="vocabulary_search_placeholder">Word, translation or note</string>
+    <string name="vocabulary_search_clear">Clear</string>
+    <string name="vocabulary_no_matches_title">No words match “%1$s”</string>
+    <string name="vocabulary_no_matches_message">Search looks at the word, its translation, its dictionary form and your note.</string>
+    <string name="vocabulary_clear_search">Clear search</string>
+    <string name="vocabulary_search_error_title">Could not search your vocabulary</string>
     <string name="vocabulary_machine_translations">Machine translations</string>
     <string name="vocabulary_no_translation">No translation</string>
     <string name="vocabulary_empty_title">No words yet</string>
@@ -180,6 +189,7 @@
     <string name="vocabulary_error_title">Could not load your vocabulary</string>
     <string name="vocabulary_error_word_title">Could not open this word</string>
     <string name="vocabulary_error_load">Could not load your vocabulary. Please try again.</string>
+    <string name="vocabulary_error_search">Could not search your vocabulary. Please try again.</string>
     <string name="vocabulary_error_load_word">Could not load this word. Please try again.</string>
     <string name="vocabulary_error_add">Could not add this word.</string>
     <string name="vocabulary_error_save_note">Could not save your note.</string>
