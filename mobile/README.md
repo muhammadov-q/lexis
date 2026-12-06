@@ -219,7 +219,12 @@ Signed-in users can keep a vocabulary of the words they read. It uses the backen
    opens the word.
 3. The **Vocabulary** tab lists your words, newest first, with the page and line they come
    from and their translation.
-4. Tap a word to see its translation, dictionary form and definition, and to edit its note.
+4. The search bar above the list filters it as you type, like the web app. It sends
+   `GET /vocabulary?q=` a moment after you stop typing, and the backend matches the word,
+   its translation, its dictionary form and your note, ignoring accents, breathings and case,
+   so `εστι` finds `ἐστί`. The count reads `2 of 8 words` while you search. If nothing
+   matches, **Clear search** (or the X in the field) shows every word again.
+5. Tap a word to see its translation, dictionary form and definition, and to edit its note.
    The page and line under the meaning open that page with the word selected.
    **Remove word** deletes the word and its note after you confirm.
 
