@@ -13,7 +13,6 @@ data class WordPredictionModel(
     val line: Int,
     val gloss: PredictionGlossModel,
     val lineTranslation: String? = null,
-    val corrected: Boolean = false,
 )
 
 data class PredictionBoxModel(

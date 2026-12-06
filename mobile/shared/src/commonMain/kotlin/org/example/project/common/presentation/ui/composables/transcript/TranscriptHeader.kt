@@ -12,39 +12,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import lexis.shared.generated.resources.Res
 import lexis.shared.generated.resources.transcript_count
-import lexis.shared.generated.resources.transcript_count_corrected
 import lexis.shared.generated.resources.transcript_lines
 import lexis.shared.generated.resources.transcript_title
 import lexis.shared.generated.resources.transcript_words
 import org.example.project.common.presentation.ui.composables.reading.MachineOutputChip
 import org.example.project.common.presentation.ui.theme.LexisColors
-import org.example.project.common.presentation.ui.theme.LexisSpacing
 import org.example.project.common.presentation.ui.theme.LexisTypography
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun TranscriptHeader(wordCount: Int, lineCount: Int, correctedCount: Int = 0) {
+internal fun TranscriptHeader(wordCount: Int, lineCount: Int) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(LexisSpacing.padding_12),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top,
     ) {
-        // The count grows with "K corrected by you", so it wraps and leaves the chip its width.
-        Column(modifier = Modifier.weight(1f)) {
+        Column {
             Text(
                 text = stringResource(Res.string.transcript_title),
                 style = LexisTypography.Subtitle,
                 color = LexisColors.Text,
             )
-            val words = pluralStringResource(Res.plurals.transcript_words, wordCount, wordCount)
-            val lines = pluralStringResource(Res.plurals.transcript_lines, lineCount, lineCount)
             Text(
-                text = if (correctedCount > 0) {
-                    stringResource(Res.string.transcript_count_corrected, words, lines, correctedCount)
-                } else {
-                    stringResource(Res.string.transcript_count, words, lines)
-                },
+                text = stringResource(
+                    Res.string.transcript_count,
+                    pluralStringResource(Res.plurals.transcript_words, wordCount, wordCount),
+                    pluralStringResource(Res.plurals.transcript_lines, lineCount, lineCount),
+                ),
                 style = LexisTypography.Annotation,
             )
         }

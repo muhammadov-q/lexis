@@ -14,7 +14,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.example.project.common.presentation.linecorrection.LineEditEvent
 import org.example.project.common.presentation.ui.helpers.UiText
 import org.example.project.core.network.ApiException
 import org.example.project.feature.camera.domain.model.Prediction
@@ -28,9 +27,6 @@ import org.example.project.feature.camera.domain.usecase.UploadPhotoUseCase
 import org.example.project.feature.camera.domain.usecase.GetModelsUseCase
 import org.example.project.feature.camera.presentation.models.CameraScreenErrorState
 import org.example.project.feature.camera.presentation.models.CameraScreenState
-import org.example.project.feature.history.domain.usecase.CorrectLineUseCase
-import org.example.project.feature.history.domain.usecase.LineHistoryRepository
-import org.example.project.feature.history.domain.usecase.RecordingVocabularyRepository
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -62,7 +58,7 @@ class CameraViewModelTest {
                 return samplePrediction()
             }
         }
-        val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository), unusedCorrectLine())
+        val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository))
         runCurrent()
         assertTrue(viewModel.state.value.modelsLoading)
         gate.complete(Unit)
@@ -92,7 +88,7 @@ class CameraViewModelTest {
             override suspend fun getModels() = OcrModels(emptyList(), "missing")
             override suspend fun uploadPhoto(photo: ByteArray, model: String?) = samplePrediction()
         }
-        val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository), unusedCorrectLine())
+        val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository))
         advanceUntilIdle()
         assertTrue(viewModel.state.value.modelsError)
         assertNull(viewModel.state.value.selectedModel)
@@ -110,7 +106,7 @@ class CameraViewModelTest {
                 throw ApiException(422)
             }
         }
-        val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository), unusedCorrectLine())
+        val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository))
         advanceUntilIdle()
         val photo = byteArrayOf(7)
         viewModel.onEvent(CameraEvent.OnPhotoPicked(photo))
@@ -145,7 +141,7 @@ class CameraViewModelTest {
                 return samplePrediction(modelVersion = model ?: "default")
             }
         }
-        val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository), unusedCorrectLine())
+        val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository))
         val photo = byteArrayOf(3, 4, 5)
         advanceUntilIdle()
 
@@ -556,55 +552,6 @@ class CameraViewModelTest {
         assertNotNull(viewModel.state.value.prediction)
     }
 
-    @Test
-    fun aSavedResultCanHaveALineCorrected() = runCameraTest {
-        val corrected = samplePrediction().let { prediction ->
-            prediction.copy(
-                predictions = prediction.predictions.mapIndexed { index, word ->
-                    if (index == 1) word.copy(text = "ἐστί", corrected = true) else word
-                },
-                savedId = 5,
-            )
-        }
-        val history = LineHistoryRepository { _, _, _ -> corrected }
-        val vocabulary = RecordingVocabularyRepository()
-        val repository = object : PhotoRepository {
-            override suspend fun uploadPhoto(photo: ByteArray, model: String?) = samplePrediction().copy(savedId = 5)
-            override suspend fun getModels() = OcrModels(listOf(OcrModel("default", "Default", "Default model")), "default")
-        }
-        val viewModel = CameraViewModel(
-            UploadPhotoUseCase(repository),
-            GetModelsUseCase(repository),
-            CorrectLineUseCase(history, vocabulary),
-        )
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
-        advanceUntilIdle()
-
-        viewModel.onEvent(CameraEvent.LineEdit(LineEditEvent.EditRequested(0)))
-        assertEquals("λόγος ἐστίν", viewModel.state.value.lineEdit?.original)
-        viewModel.onEvent(CameraEvent.LineEdit(LineEditEvent.DraftChanged("λόγος ἐστί")))
-        viewModel.onEvent(CameraEvent.LineEdit(LineEditEvent.SaveRequested))
-        advanceUntilIdle()
-
-        assertEquals(Triple(5L, 0, "λόγος ἐστί"), history.lastCorrection)
-        assertNull(viewModel.state.value.lineEdit)
-        val words = viewModel.state.value.prediction!!.predictions
-        assertEquals(listOf("λόγος", "ἐστί"), words.map { it.text })
-        assertTrue(words[1].corrected)
-        assertEquals(1, vocabulary.refreshes)
-    }
-
-    @Test
-    fun aResultThatIsNotSavedCannotBeCorrected() = runCameraTest {
-        val viewModel = createViewModel(upload = { samplePrediction() })
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
-        advanceUntilIdle()
-
-        viewModel.onEvent(CameraEvent.LineEdit(LineEditEvent.EditRequested(0)))
-
-        assertNull(viewModel.state.value.lineEdit)
-    }
-
     private fun samplePrediction(modelVersion: String = "v1") = Prediction(
         predictions = listOf(
             WordPrediction(
@@ -650,8 +597,6 @@ class CameraViewModelTest {
             override suspend fun uploadPhoto(photo: ByteArray, model: String?): Prediction = upload(photo)
             override suspend fun getModels() = OcrModels(listOf(OcrModel("default", "Default", "Default model")), "default")
         }
-        return CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository), unusedCorrectLine())
+        return CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository))
     }
 }
-
-private fun unusedCorrectLine() = CorrectLineUseCase(LineHistoryRepository(), RecordingVocabularyRepository())

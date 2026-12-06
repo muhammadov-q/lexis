@@ -10,8 +10,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.example.project.common.presentation.linecorrection.LineEditEvent
-import org.example.project.common.presentation.linecorrection.LineEditState
 import org.example.project.common.presentation.ui.helpers.UiText
 import org.example.project.core.network.ApiException
 import org.example.project.feature.auth.domain.model.User
@@ -23,9 +21,7 @@ import org.example.project.feature.camera.domain.model.WordPrediction
 import org.example.project.feature.history.domain.model.RecognitionDetail
 import org.example.project.feature.history.domain.model.RecognitionHistoryItem
 import org.example.project.feature.history.domain.repository.HistoryRepository
-import org.example.project.feature.history.domain.usecase.CorrectLineUseCase
 import org.example.project.feature.history.domain.usecase.GetRecognitionDetailUseCase
-import org.example.project.feature.history.domain.usecase.RecordingVocabularyRepository
 import org.example.project.feature.history.domain.usecase.GetRecognitionHistoryUseCase
 import org.example.project.feature.historydetail.presentation.HistoryDetailContract
 import org.example.project.feature.historydetail.presentation.HistoryDetailEvent
@@ -39,7 +35,6 @@ import lexis.shared.generated.resources.Res
 import lexis.shared.generated.resources.history_error_general
 import lexis.shared.generated.resources.history_error_not_found
 import lexis.shared.generated.resources.history_error_unauthorized
-import lexis.shared.generated.resources.line_error_network
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModelTest {
@@ -186,8 +181,7 @@ class HistoryViewModelTest {
         val session = AuthSessionStore()
         session.setAuthenticated(User(1, "user@example.com", null, null))
         val repository = FakeHistoryRepository(detailError = ApiException(401))
-        val vocabulary = RecordingVocabularyRepository()
-        val viewModel = HistoryDetailViewModel(GetRecognitionDetailUseCase(repository), session, CorrectLineUseCase(repository, vocabulary))
+        val viewModel = HistoryDetailViewModel(GetRecognitionDetailUseCase(repository), session)
 
         viewModel.onEvent(HistoryDetailEvent.LoadRequested(99))
         advanceUntilIdle()
@@ -318,8 +312,7 @@ class HistoryViewModelTest {
         })
         val session = AuthSessionStore()
         session.setAuthenticated(User(1, "user@example.com", null, null))
-        val vocabulary = RecordingVocabularyRepository()
-        val viewModel = HistoryDetailViewModel(GetRecognitionDetailUseCase(repository), session, CorrectLineUseCase(repository, vocabulary))
+        val viewModel = HistoryDetailViewModel(GetRecognitionDetailUseCase(repository), session)
 
         viewModel.onEvent(HistoryDetailEvent.LoadRequested(3))
         runCurrent()
@@ -367,145 +360,15 @@ class HistoryViewModelTest {
         assertFalse(viewModel.state.value.isLoading)
     }
 
-    @Test
-    fun editingALineStartsFromItsText() = runHistoryTest {
-        val viewModel = loadedDetailViewModel(FakeHistoryRepository())
-
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.EditRequested(0)))
-
-        assertEquals(LineEditState(line = 0, original = "λόγος ἐστίν"), viewModel.state.value.lineEdit)
-    }
-
-    @Test
-    fun editingALineThatDoesNotExistDoesNothing() = runHistoryTest {
-        val viewModel = loadedDetailViewModel(FakeHistoryRepository())
-
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.EditRequested(4)))
-
-        assertNull(viewModel.state.value.lineEdit)
-    }
-
-    @Test
-    fun savingAnUnchangedLineClosesTheEditorWithoutARequest() = runHistoryTest {
-        val repository = FakeHistoryRepository()
-        val viewModel = loadedDetailViewModel(repository)
-
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.EditRequested(0)))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.DraftChanged(" λόγος ἐστίν ")))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.SaveRequested))
-        advanceUntilIdle()
-
-        assertNull(viewModel.state.value.lineEdit)
-        assertNull(repository.lastCorrection)
-    }
-
-    @Test
-    fun aBlankLineCannotBeSaved() = runHistoryTest {
-        val repository = FakeHistoryRepository()
-        val viewModel = loadedDetailViewModel(repository)
-
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.EditRequested(0)))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.DraftChanged("   ")))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.SaveRequested))
-        advanceUntilIdle()
-
-        assertFalse(viewModel.state.value.lineEdit!!.canSave)
-        assertNull(repository.lastCorrection)
-    }
-
-    @Test
-    fun savingALineShowsTheCorrectedResultAndReloadsTheVocabulary() = runHistoryTest {
-        val gate = CompletableDeferred<Unit>()
-        val corrected = correctedPrediction()
-        val repository = FakeHistoryRepository(correctLineProvider = { _, _, _ ->
-            gate.await()
-            corrected
-        })
-        val vocabulary = RecordingVocabularyRepository()
-        val viewModel = loadedDetailViewModel(repository, vocabulary)
-        viewModel.onEvent(HistoryDetailEvent.WordSelected(1))
-
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.EditRequested(0)))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.DraftChanged("λόγος ἐστί")))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.SaveRequested))
-        runCurrent()
-        assertTrue(viewModel.state.value.lineEdit!!.isSaving)
-
-        gate.complete(Unit)
-        advanceUntilIdle()
-
-        assertEquals(Triple(1L, 0, "λόγος ἐστί"), repository.lastCorrection)
-        assertNull(viewModel.state.value.lineEdit)
-        assertEquals(corrected, viewModel.state.value.selectedDetail?.prediction)
-        assertEquals(1, viewModel.state.value.selectedPredictionIndex)
-        assertEquals(1, vocabulary.refreshes)
-    }
-
-    @Test
-    fun aFailedSaveKeepsTheDraftAndShowsTheBackendMessage() = runHistoryTest {
-        val repository = FakeHistoryRepository(correctLineProvider = { _, _, _ ->
-            throw ApiException(404, "This result has no line 1.")
-        })
-        val viewModel = loadedDetailViewModel(repository)
-
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.EditRequested(0)))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.DraftChanged("λόγος ἐστί")))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.SaveRequested))
-        advanceUntilIdle()
-
-        val lineEdit = viewModel.state.value.lineEdit!!
-        assertEquals("λόγος ἐστί", lineEdit.draft)
-        assertFalse(lineEdit.isSaving)
-        assertEquals(UiText.Plain("This result has no line 1."), lineEdit.error)
-    }
-
-    @Test
-    fun aSaveWithoutAResponseShowsTheConnectionMessage() = runHistoryTest {
-        val repository = FakeHistoryRepository(correctLineProvider = { _, _, _ ->
-            throw ApiException(ApiException.NO_RESPONSE)
-        })
-        val viewModel = loadedDetailViewModel(repository)
-
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.EditRequested(0)))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.DraftChanged("λόγος ἐστί")))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.SaveRequested))
-        advanceUntilIdle()
-
-        assertEquals(UiText.Resource(Res.string.line_error_network), viewModel.state.value.lineEdit?.error)
-    }
-
-    @Test
-    fun cancellingClosesTheEditor() = runHistoryTest {
-        val viewModel = loadedDetailViewModel(FakeHistoryRepository())
-
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.EditRequested(0)))
-        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.CancelRequested))
-
-        assertNull(viewModel.state.value.lineEdit)
-    }
-
-    private suspend fun TestScope.loadedDetailViewModel(
-        repository: FakeHistoryRepository,
-        vocabulary: RecordingVocabularyRepository = RecordingVocabularyRepository(),
-    ): HistoryDetailViewModel {
-        val viewModel = createDetailViewModel(repository, vocabulary)
-        viewModel.onEvent(HistoryDetailEvent.LoadRequested(1))
-        advanceUntilIdle()
-        return viewModel
-    }
-
     private fun TestScope.createViewModel(repository: FakeHistoryRepository): HistoryViewModel = HistoryViewModel(
         getRecognitionHistory = GetRecognitionHistoryUseCase(repository),
         authSessionStore = AuthSessionStore(),
     )
 
-    private fun TestScope.createDetailViewModel(
-        repository: FakeHistoryRepository,
-        vocabulary: RecordingVocabularyRepository = RecordingVocabularyRepository(),
-    ): HistoryDetailViewModel {
+    private fun TestScope.createDetailViewModel(repository: FakeHistoryRepository): HistoryDetailViewModel {
         val session = AuthSessionStore()
         session.setAuthenticated(User(1, "user@example.com", null, null))
-        return HistoryDetailViewModel(GetRecognitionDetailUseCase(repository), session, CorrectLineUseCase(repository, vocabulary))
+        return HistoryDetailViewModel(GetRecognitionDetailUseCase(repository), session)
     }
 
     private fun runHistoryTest(block: suspend TestScope.() -> Unit) = runTest {
@@ -532,10 +395,7 @@ private class FakeHistoryRepository(
     var detailError: Throwable? = null,
     private val historyProvider: (suspend () -> List<RecognitionHistoryItem>)? = null,
     private val detailProvider: (suspend (Long) -> RecognitionDetail)? = null,
-    private val correctLineProvider: (suspend (Long, Int, String) -> Prediction)? = null,
 ) : HistoryRepository {
-    var lastCorrection: Triple<Long, Int, String>? = null
-
     var detailRequests: Int = 0
     var lastDetailId: Long? = null
 
@@ -549,11 +409,6 @@ private class FakeHistoryRepository(
         lastDetailId = id
         detailError?.let { throw it }
         return detailProvider?.invoke(id) ?: detail
-    }
-
-    override suspend fun correctLine(id: Long, line: Int, text: String): Prediction {
-        lastCorrection = Triple(id, line, text)
-        return correctLineProvider?.invoke(id, line, text) ?: error("Not expected")
     }
 }
 
@@ -575,26 +430,4 @@ private fun samplePrediction() = Prediction(
         ),
     ),
     modelVersion = "v1",
-)
-
-private fun correctedPrediction() = Prediction(
-    predictions = listOf(
-        WordPrediction(
-            text = "λόγος",
-            probabilities = mapOf("λόγος" to 0.9),
-            box = PredictionBox(1.0, 2.0, 3.0, 4.0),
-            line = 0,
-            gloss = PredictionGloss("λόγος", "word", "A word"),
-        ),
-        WordPrediction(
-            text = "ἐστί",
-            probabilities = emptyMap(),
-            box = PredictionBox(5.0, 6.0, 7.0, 8.0),
-            line = 0,
-            gloss = PredictionGloss("εἰμί", "is", "To be"),
-            corrected = true,
-        ),
-    ),
-    modelVersion = "v1",
-    savedId = 1,
 )

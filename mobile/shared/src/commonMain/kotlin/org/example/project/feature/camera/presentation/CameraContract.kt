@@ -1,7 +1,5 @@
 package org.example.project.feature.camera.presentation
 
-import org.example.project.common.presentation.linecorrection.LineEditEvent
-import org.example.project.common.presentation.linecorrection.LineEditState
 import org.example.project.feature.camera.presentation.models.CameraScreenState
 import org.example.project.common.presentation.models.PredictionModel
 import org.example.project.feature.camera.domain.model.OcrModel
@@ -18,7 +16,6 @@ data class CameraContract(
     val selectedModel: String? = null,
     val modelsLoading: Boolean = true,
     val modelsError: Boolean = false,
-    val lineEdit: LineEditState? = null,
 )
 
 sealed interface CameraEvent {
@@ -33,7 +30,6 @@ sealed interface CameraEvent {
     data class SelectModel(val id: String) : CameraEvent
     data object ReloadModels : CameraEvent
     data object OnImagePickerProcessingStarted : CameraEvent
-    data class LineEdit(val event: LineEditEvent) : CameraEvent
 }
 
 sealed interface CameraEffect {
