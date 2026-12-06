@@ -1,5 +1,6 @@
 package org.example.project.feature.camera.presentation
 
+import org.example.project.common.presentation.linecorrection.LineEditEvent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -60,7 +61,8 @@ fun CameraScreen(
         onRetryClicked = { viewModel.onEvent(CameraEvent.RetryUploadRequested) },
         onPredictionSelected = { viewModel.onEvent(CameraEvent.SelectPrediction(it)) },
         onModelSelected = { viewModel.onEvent(CameraEvent.SelectModel(it)) },
-        onModelsReload = { viewModel.onEvent(CameraEvent.ReloadModels) }
+        onModelsReload = { viewModel.onEvent(CameraEvent.ReloadModels) },
+        onLineEditEvent = { viewModel.onEvent(CameraEvent.LineEdit(it)) },
     )
 
     CameraPreview(
@@ -105,7 +107,8 @@ private fun CameraScreenContent(
     onRetryClicked: () -> Unit,
     onPredictionSelected: (Int?) -> Unit,
     onModelSelected: (String) -> Unit,
-    onModelsReload: () -> Unit
+    onModelsReload: () -> Unit,
+    onLineEditEvent: (LineEditEvent) -> Unit = {},
 ) {
     val showIntro = state.cameraScreenState !is CameraScreenState.PhotoCaptured
 
@@ -173,6 +176,8 @@ private fun CameraScreenContent(
                                 onOpenSaved = onOpenSaved,
                                 onSignInRequested = onSignInRequested,
                                 onOpenVocabularyWord = onOpenVocabularyWord,
+                                lineEdit = state.lineEdit,
+                                onLineEditEvent = onLineEditEvent,
                             )
 
                         is CameraScreenState.Error ->
