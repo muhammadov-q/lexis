@@ -100,16 +100,6 @@
     <string name="transcript_view_original">Original</string>
     <string name="transcript_view_translation">With translation</string>
     <string name="transcript_empty">The model found no words on this page.</string>
-    <string name="transcript_count_corrected">%1$s on %2$s, %3$d corrected by you</string>
-    <string name="line_correct">Correct line %1$d</string>
-    <string name="line_label">Line %1$d</string>
-    <string name="line_save">Save line</string>
-    <string name="line_saving">Saving…</string>
-    <string name="line_cancel">Cancel</string>
-    <string name="line_error_network">Could not reach the server. Check your connection and try again.</string>
-    <string name="line_error_unknown">Could not save the line. Try again.</string>
-    <string name="word_text">Text</string>
-    <string name="word_corrected_by_you">Corrected by you</string>
     <string name="machine_output">Machine output</string>
     <string name="word_title">Word</string>
     <string name="word_pick_title">Pick a word</string>

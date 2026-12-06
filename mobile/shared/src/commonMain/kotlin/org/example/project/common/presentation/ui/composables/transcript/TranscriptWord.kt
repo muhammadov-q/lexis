@@ -10,10 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,12 +33,10 @@ internal fun TranscriptWord(
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 2.dp),
     ) {
-        val textColor = if (isSelected) LexisColors.OnAccent else LexisColors.Text
         Text(
             text = word.text,
             style = LexisTypography.Body.copy(fontSize = 17.sp, lineHeight = 26.sp),
-            color = textColor,
-            modifier = if (word.corrected) Modifier.dottedUnderline(textColor) else Modifier,
+            color = if (isSelected) LexisColors.OnAccent else LexisColors.Text,
         )
         if (showGloss) {
             Text(
@@ -52,19 +46,6 @@ internal fun TranscriptWord(
             )
         }
     }
-}
-
-/** Marks a word the user typed in, like the web app's dotted underline. */
-private fun Modifier.dottedUnderline(color: Color): Modifier = drawBehind {
-    val stroke = 1.5.dp.toPx()
-    val y = size.height - stroke
-    drawLine(
-        color = color,
-        start = Offset(0f, y),
-        end = Offset(size.width, y),
-        strokeWidth = stroke,
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx())),
-    )
 }
 
 @Preview(showBackground = true)

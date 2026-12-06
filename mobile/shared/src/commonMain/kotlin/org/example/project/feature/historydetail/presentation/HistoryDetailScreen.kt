@@ -41,7 +41,6 @@ import lexis.shared.generated.resources.history_detail_image_unavailable
 import lexis.shared.generated.resources.history_detail_read_on
 import lexis.shared.generated.resources.history_untitled_page
 import org.example.project.common.presentation.ui.composables.transcript.TranscriptCard
-import org.example.project.common.presentation.linecorrection.LineEditEvent
 import org.example.project.common.presentation.ui.composables.worddetails.WordDetailsCard
 import org.example.project.feature.vocabulary.presentation.note.WordNote
 
@@ -75,7 +74,6 @@ fun HistoryDetailScreen(
             onPredictionSelected = { viewModel.onEvent(HistoryDetailEvent.WordSelected(it)) },
             onSignInRequested = onSignInRequested,
             onOpenVocabularyWord = onOpenVocabularyWord,
-            onLineEditEvent = { viewModel.onEvent(HistoryDetailEvent.LineEdit(it)) },
             scrollToSelectedWord = initialWordIndex != null,
         )
     }
@@ -88,7 +86,6 @@ private fun HistoryDetailContent(
     onPredictionSelected: (Int?) -> Unit,
     onSignInRequested: () -> Unit,
     onOpenVocabularyWord: (Long) -> Unit,
-    onLineEditEvent: (LineEditEvent) -> Unit,
     scrollToSelectedWord: Boolean = false,
 ) {
     if (state.requiresSignIn) {
@@ -110,7 +107,7 @@ private fun HistoryDetailContent(
     }
 
     detail ?: return
-    val predictionModel = remember(detail.prediction) { mapPredictionToUiModel(detail.prediction) }
+    val predictionModel = remember(detail.id) { mapPredictionToUiModel(detail.prediction) }
     val imageBitmap = remember(detail.id) { detail.imageBytes?.let(::decodePhoto) }
     val wordDetails = remember { BringIntoViewRequester() }
 
@@ -191,8 +188,6 @@ private fun HistoryDetailContent(
             words = predictionModel.predictions,
             selectedPredictionIndex = state.selectedPredictionIndex,
             onPredictionSelected = onPredictionSelected,
-            lineEdit = state.lineEdit,
-            onLineEditEvent = onLineEditEvent,
         )
     }
 }

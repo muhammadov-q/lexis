@@ -26,7 +26,6 @@ private fun mapWordPredictionToUiModel(
         line = prediction.line,
         gloss = mapPredictionGlossToUiModel(prediction.gloss),
         lineTranslation = prediction.lineTranslation,
-        corrected = prediction.corrected,
     )
 
 private fun mapPredictionBoxToUiModel(box: PredictionBox): PredictionBoxModel =

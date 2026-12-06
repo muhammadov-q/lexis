@@ -34,16 +34,6 @@ class HistoryRepositoryImpl(
         }
     }
 
-    override suspend fun correctLine(id: Long, line: Int, text: String): Prediction {
-        return api.correctLine(id, line, text).toPrediction()
-    }
-
-    private fun RecognitionDto.toPrediction(): Prediction = Prediction(
-        predictions = predictions.map { mapTo(it) },
-        modelVersion = modelVersion,
-        savedId = id,
-    )
-
     private fun RecognitionDto.toHistoryItem(): RecognitionHistoryItem {
         val words = predictions.take(6).joinToString(" ") { it.text }
         return RecognitionHistoryItem(
@@ -61,7 +51,10 @@ class HistoryRepositoryImpl(
             createdAt = createdAt,
             filename = filename,
             modelVersion = modelVersion,
-            prediction = toPrediction(),
+            prediction = Prediction(
+                predictions = predictions.map { mapTo(it) },
+                modelVersion = modelVersion,
+            ),
             imageBytes = imageBytes,
         )
     }
