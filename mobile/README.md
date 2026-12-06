@@ -189,6 +189,24 @@ Results with a `model_version` of `mock` or `eparchos-` followed by one or more 
 are placeholders: they return the same words for every page. An invalid image or model
 can cause a validation error; reload the model list or choose another image.
 
+### Correct a line
+
+Signed-in users can fix a line the model misread, like in the web app. It works on a saved
+result, from **History** or right after reading a page; guests see no pencil.
+
+1. Tap the pencil beside a line in the **Transcript**. The line opens in an editor.
+2. Change the text and tap **Save line** (or Done on the keyboard). The app sends
+   `PUT /recognitions/{id}/lines/{line}` and the page updates in place, with the same word
+   still selected. **Cancel** closes the editor; saving a line you didn't change just
+   closes it, and an empty line can't be saved.
+3. Corrected words get a dotted underline. The header counts them (`139 words on 16 lines,
+   1 corrected by you`), and the **Word** card shows **Corrected by you** instead of the
+   confidence and **Translation —** when the word has no translation.
+4. If the save fails, the editor stays open with the backend's message, such as
+   `This result has no line 3.`
+
+Your vocabulary reloads after a correction, so it shows the words as they now read.
+
 ### Vocabulary
 
 Signed-in users can keep a vocabulary of the words they read. It uses the backend's
