@@ -5,6 +5,7 @@ from app.auth.router import ERROR_401
 from app.main import app
 from app.prediction import get_aligner, get_predictor
 from app.recognitions.router import ERROR_404
+from app.search import MAX_QUERY_LENGTH
 from ml.aligner import EvenAligner
 from ml.predictor import AbstractPredictor, Prediction
 
@@ -67,7 +68,7 @@ def test_reading_a_page_saves_it_to_your_history(ada):
     assert created["predictions"][0]["probabilities"] == {"2": 1.0}
     assert created["created_at"].endswith("Z")
 
-    assert ada.get("/recognitions").json() == [created]
+    assert ada.get("/recognitions").json() == [created | {"matched_word": None}]
     assert ada.get(f"/recognitions/{created['id']}").json() == created
 
 
@@ -138,6 +139,25 @@ def test_a_page_the_model_cannot_read_is_422_and_not_saved(ada):
     assert response.status_code == 422
     assert response.json() == {"detail": "Impossible to decode image"}
     assert ada.get("/recognitions").json() == []
+
+
+def test_results_can_be_searched(ada):
+    saved = recognize(ada).json()
+
+    found = ada.get("/recognitions", params={"q": "0"}).json()
+
+    assert found == [saved | {"matched_word": 2}]
+    assert (
+        ada.get("/recognitions", params={"q": "FOLIO"}).json()[0]["matched_word"]
+        is None
+    )
+    assert ada.get("/recognitions", params={"q": "λογος"}).json() == []
+
+
+def test_a_search_has_a_length_limit(ada):
+    response = ada.get("/recognitions", params={"q": "x" * (MAX_QUERY_LENGTH + 1)})
+
+    assert response.status_code == 422
 
 
 def test_a_corrected_line_is_saved_with_your_words(ada):
