@@ -17,7 +17,7 @@ from PIL import Image, ImageOps
 
 from ml.aligner import LineBox, around, split_box
 from ml.kraken_predictor import KrakenPredictor
-from ml.predictor import AbstractPredictor, Box, Prediction
+from ml.predictor import AbstractPredictor, Box, ModelFailed, Prediction
 from ml.translator import Gloss
 
 MODEL = "claude-opus-5-5"
@@ -70,9 +70,9 @@ def run_claude(command: list[str], message: str) -> str:
             check=False,
         )
     except subprocess.TimeoutExpired as e:
-        raise RuntimeError(f"Claude Code did not answer within {TIMEOUT_S} s") from e
+        raise ModelFailed(f"Claude Code did not answer within {TIMEOUT_S} s") from e
     if done.returncode != 0:
-        raise RuntimeError(f"Claude Code failed: {done.stderr.strip()[:300]}")
+        raise ModelFailed(f"Claude Code failed: {done.stderr.strip()[:300]}")
     return done.stdout
 
 
@@ -134,12 +134,12 @@ def structured_output(output: str, key: str) -> Any:
     try:
         events = [json.loads(line) for line in output.splitlines() if line.strip()]
     except json.JSONDecodeError as e:
-        raise RuntimeError("Claude Code did not answer in JSON") from e
+        raise ModelFailed("Claude Code did not answer in JSON") from e
     results = [e for e in events if e.get("type") == "result"]
     result = results[-1] if results else {}
     value = (result.get("structured_output") or {}).get(key)
     if result.get("is_error") or value is None:
-        raise RuntimeError(f"Claude Code failed: {str(result.get('result'))[:300]}")
+        raise ModelFailed(f"Claude Code failed: {str(result.get('result'))[:300]}")
     return value
 
 
