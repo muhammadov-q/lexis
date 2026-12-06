@@ -13,6 +13,8 @@ data class WordPrediction(
     val line: Int,
     val gloss: PredictionGloss,
     val lineTranslation: String? = null,
+    /** True when the reader typed this word in a line correction, so it is not machine output. */
+    val corrected: Boolean = false,
 )
 
 data class PredictionBox(

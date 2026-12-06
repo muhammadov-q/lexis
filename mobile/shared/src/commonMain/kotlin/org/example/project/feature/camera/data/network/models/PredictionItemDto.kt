@@ -11,5 +11,6 @@ data class PredictionItemDto(
     val line: Int = 0,
     val gloss: GlossDto? = null,
     @SerialName("line_translation") val lineTranslation: String? = null,
+    val corrected: Boolean = false,
 )
 

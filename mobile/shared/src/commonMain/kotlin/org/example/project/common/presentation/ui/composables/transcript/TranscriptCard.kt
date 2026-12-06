@@ -17,6 +17,8 @@ import lexis.shared.generated.resources.Res
 import lexis.shared.generated.resources.transcript_empty
 import org.example.project.common.presentation.helpers.groupPredictionLines
 import org.example.project.common.presentation.helpers.isTranslated
+import org.example.project.common.presentation.linecorrection.LineEditEvent
+import org.example.project.common.presentation.linecorrection.LineEditState
 import org.example.project.common.presentation.models.WordPredictionModel
 import org.example.project.common.presentation.ui.composables.reading.ReadingCard
 import org.example.project.common.presentation.ui.theme.LexisColors
@@ -30,13 +32,16 @@ fun TranscriptCard(
     selectedPredictionIndex: Int?,
     onPredictionSelected: (Int?) -> Unit,
     modifier: Modifier = Modifier,
+    lineEdit: LineEditState? = null,
+    onLineEditEvent: ((LineEditEvent) -> Unit)? = null,
 ) {
     var withTranslation by rememberSaveable { mutableStateOf(false) }
     val lines = remember(words) { groupPredictionLines(words) }
     val translated = remember(words) { words.isTranslated() }
+    val correctedCount = remember(words) { words.count { it.corrected } }
 
     ReadingCard(modifier = modifier) {
-        TranscriptHeader(wordCount = words.size, lineCount = lines.size)
+        TranscriptHeader(wordCount = words.size, lineCount = lines.size, correctedCount = correctedCount)
 
         if (translated) {
             TranscriptViewToggle(
@@ -60,6 +65,8 @@ fun TranscriptCard(
                     showTranslation = translated && withTranslation,
                     selectedPredictionIndex = selectedPredictionIndex,
                     onPredictionSelected = onPredictionSelected,
+                    lineEdit = lineEdit,
+                    onLineEditEvent = onLineEditEvent,
                 )
             }
         }
