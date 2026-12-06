@@ -1,4 +1,4 @@
-package org.example.project.feature.vocabulary.presentation.composables.list
+package org.example.project.common.presentation.ui.composables.search
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,9 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import lexis.shared.generated.resources.Res
-import lexis.shared.generated.resources.vocabulary_clear_search
-import lexis.shared.generated.resources.vocabulary_no_matches_message
-import lexis.shared.generated.resources.vocabulary_no_matches_title
+import lexis.shared.generated.resources.search_clear_search
 import org.example.project.common.presentation.ui.composables.buttons.LexisButton
 import org.example.project.common.presentation.ui.composables.buttons.LexisButtonSize
 import org.example.project.common.presentation.ui.theme.LexisColors
@@ -23,9 +21,9 @@ import org.example.project.common.presentation.ui.theme.LexisTheme
 import org.example.project.common.presentation.ui.theme.LexisTypography
 import org.jetbrains.compose.resources.stringResource
 
-/** Shown instead of the list when no saved word matches [term]. */
+/** Shown instead of a list when the search found nothing: what was searched, and Clear search. */
 @Composable
-internal fun VocabularyNoMatches(term: String, onClear: () -> Unit) {
+internal fun NoMatchesCard(title: String, message: String, onClear: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -36,18 +34,18 @@ internal fun VocabularyNoMatches(term: String, onClear: () -> Unit) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(LexisSpacing.padding_4)) {
             Text(
-                text = stringResource(Res.string.vocabulary_no_matches_title, term),
+                text = title,
                 style = LexisTypography.Subtitle,
                 color = LexisColors.Text,
             )
             Text(
-                text = stringResource(Res.string.vocabulary_no_matches_message),
+                text = message,
                 style = LexisTypography.BodySmall,
                 color = LexisColors.Subtext,
             )
         }
         LexisButton(
-            text = stringResource(Res.string.vocabulary_clear_search),
+            text = stringResource(Res.string.search_clear_search),
             onClick = onClear,
             buttonSize = LexisButtonSize.Medium,
         )
@@ -56,8 +54,12 @@ internal fun VocabularyNoMatches(term: String, onClear: () -> Unit) {
 
 @Preview(showBackground = true)
 @Composable
-private fun VocabularyNoMatchesPreview() {
+private fun NoMatchesCardPreview() {
     LexisTheme {
-        VocabularyNoMatches(term = "χάρις", onClear = {})
+        NoMatchesCard(
+            title = "No words match “χάρις”",
+            message = "Search looks at the word, its translation, its dictionary form and your note.",
+            onClear = {},
+        )
     }
 }

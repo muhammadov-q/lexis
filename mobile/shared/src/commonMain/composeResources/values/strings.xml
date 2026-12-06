@@ -33,6 +33,8 @@
     <string name="auth_error_unknown">Authentication failed. Please try again.</string>
 
     <!-- History access -->
+    <string name="search_clear">Clear</string>
+    <string name="search_clear_search">Clear search</string>
     <string name="history_header_title">History</string>
     <string name="history_header_subtitle">Pages you read before, newest first.</string>
     <string name="history_guest_title">Recognition history</string>
@@ -41,6 +43,14 @@
     <string name="history_create_account">Create account</string>
     <string name="history_count_result">%1$d result</string>
     <string name="history_count_results">%1$d results</string>
+    <string name="history_count_found_result">%1$d of %2$d result</string>
+    <string name="history_count_found_results">%1$d of %2$d results</string>
+    <string name="history_search_label">Search your history</string>
+    <string name="history_search_placeholder">File name, word or translation</string>
+    <string name="history_no_matches_title">No results match “%1$s”</string>
+    <string name="history_no_matches_message">Search looks at the file name, the words read and their translations.</string>
+    <string name="history_search_error_title">Could not search your history</string>
+    <string name="history_error_search">Could not search your history. Please try again.</string>
     <string name="history_read_on">Read on %1$s</string>
     <string name="history_empty_title">No results yet</string>
     <string name="history_action_read_page">Read a page</string>
@@ -160,10 +170,8 @@
     <string name="vocabulary_count_found_words">%1$d of %2$d words</string>
     <string name="vocabulary_search_label">Search your words</string>
     <string name="vocabulary_search_placeholder">Word, translation or note</string>
-    <string name="vocabulary_search_clear">Clear</string>
     <string name="vocabulary_no_matches_title">No words match “%1$s”</string>
     <string name="vocabulary_no_matches_message">Search looks at the word, its translation, its dictionary form and your note.</string>
-    <string name="vocabulary_clear_search">Clear search</string>
     <string name="vocabulary_search_error_title">Could not search your vocabulary</string>
     <string name="vocabulary_machine_translations">Machine translations</string>
     <string name="vocabulary_no_translation">No translation</string>

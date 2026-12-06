@@ -11,15 +11,13 @@ import kotlinx.coroutines.launch
 import lexis.shared.generated.resources.Res
 import lexis.shared.generated.resources.vocabulary_error_load
 import lexis.shared.generated.resources.vocabulary_error_search
+import org.example.project.common.presentation.search.SEARCH_DELAY_MS
 import org.example.project.core.mvi.setState
 import org.example.project.feature.auth.domain.session.AuthSessionStore
 import org.example.project.feature.auth.presentation.resetOnSignOut
 import org.example.project.feature.vocabulary.domain.repository.VocabularyRepository
 import org.example.project.feature.vocabulary.presentation.isUnauthorized
 import org.example.project.feature.vocabulary.presentation.vocabularyError
-
-/** Like the web app: wait this long after the last key before searching. */
-internal const val SEARCH_DELAY_MS = 250L
 
 class VocabularyViewModel(
     private val repository: VocabularyRepository,

@@ -11,5 +11,7 @@ data class RecognitionDto(
     val filename: String,
     @SerialName("model_version") val modelVersion: String,
     val predictions: List<PredictionItemDto>,
+    /** In a search result, the position in [predictions] of the first word that matched. */
+    @SerialName("matched_word") val matchedWord: Int? = null,
 )
 

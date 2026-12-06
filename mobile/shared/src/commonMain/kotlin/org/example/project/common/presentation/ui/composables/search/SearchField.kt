@@ -1,4 +1,4 @@
-package org.example.project.feature.vocabulary.presentation.composables.list
+package org.example.project.common.presentation.ui.composables.search
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -25,26 +25,25 @@ import androidx.compose.ui.unit.dp
 import lexis.shared.generated.resources.Res
 import lexis.shared.generated.resources.ic_close
 import lexis.shared.generated.resources.ic_search
-import lexis.shared.generated.resources.vocabulary_search_clear
-import lexis.shared.generated.resources.vocabulary_search_label
-import lexis.shared.generated.resources.vocabulary_search_placeholder
+import lexis.shared.generated.resources.search_clear
 import org.example.project.common.presentation.ui.theme.LexisColors
 import org.example.project.common.presentation.ui.theme.LexisTheme
 import org.example.project.common.presentation.ui.theme.LexisTypography
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The search bar above the saved words, like the web app's. Clearing it keeps the keyboard up. */
+/** A search bar like the web app's, above a list. Clearing it keeps the keyboard up. */
 @Composable
-internal fun VocabularySearchField(
+internal fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit,
+    label: String,
+    placeholder: String,
     modifier: Modifier = Modifier,
 ) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val label = stringResource(Res.string.vocabulary_search_label)
 
     OutlinedTextField(
         value = query,
@@ -53,7 +52,7 @@ internal fun VocabularySearchField(
             .fillMaxWidth()
             .focusRequester(focus)
             .semantics { contentDescription = label },
-        placeholder = { Text(stringResource(Res.string.vocabulary_search_placeholder)) },
+        placeholder = { Text(placeholder) },
         leadingIcon = {
             Icon(
                 painter = painterResource(Res.drawable.ic_search),
@@ -70,7 +69,7 @@ internal fun VocabularySearchField(
                 }) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_close),
-                        contentDescription = stringResource(Res.string.vocabulary_search_clear),
+                        contentDescription = stringResource(Res.string.search_clear),
                         tint = LexisColors.Subtext,
                         modifier = Modifier.size(20.dp),
                     )
@@ -98,8 +97,14 @@ internal fun VocabularySearchField(
 
 @Preview(showBackground = true)
 @Composable
-private fun VocabularySearchFieldPreview() {
+private fun SearchFieldPreview() {
     LexisTheme {
-        VocabularySearchField(query = "εστι", onQueryChange = {}, onClear = {})
+        SearchField(
+            query = "εστι",
+            onQueryChange = {},
+            onClear = {},
+            label = "Search your words",
+            placeholder = "Word, translation or note",
+        )
     }
 }

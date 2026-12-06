@@ -20,6 +20,8 @@ import lexis.shared.generated.resources.vocabulary_count_word
 import lexis.shared.generated.resources.vocabulary_count_words
 import lexis.shared.generated.resources.vocabulary_machine_translations
 import org.example.project.common.presentation.ui.composables.reading.ReadingCard
+import org.example.project.common.presentation.ui.composables.search.NoMatchesCard
+import org.example.project.common.presentation.ui.composables.search.SearchField
 import org.example.project.common.presentation.ui.theme.LexisColors
 import org.example.project.common.presentation.ui.theme.LexisSpacing
 import org.example.project.common.presentation.ui.theme.LexisTheme
@@ -90,7 +92,7 @@ private fun VocabularyWordListPreview() {
             words = previewVocabularyWords,
             total = previewVocabularyWords.size,
             onOpenWord = {},
-            searchField = { VocabularySearchField(query = "", onQueryChange = {}, onClear = {}) },
+            searchField = { PreviewSearchField(query = "") },
         )
     }
 }
@@ -104,8 +106,25 @@ private fun VocabularyWordListNoMatchesPreview() {
             total = previewVocabularyWords.size,
             onOpenWord = {},
             found = 0,
-            searchField = { VocabularySearchField(query = "χάρις", onQueryChange = {}, onClear = {}) },
-            message = { VocabularyNoMatches(term = "χάρις", onClear = {}) },
+            searchField = { PreviewSearchField(query = "χάρις") },
+            message = {
+                NoMatchesCard(
+                    title = "No words match “χάρις”",
+                    message = "Search looks at the word, its translation, its dictionary form and your note.",
+                    onClear = {},
+                )
+            },
         )
     }
+}
+
+@Composable
+private fun PreviewSearchField(query: String) {
+    SearchField(
+        query = query,
+        onQueryChange = {},
+        onClear = {},
+        label = "Search your words",
+        placeholder = "Word, translation or note",
+    )
 }

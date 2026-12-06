@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.setMain
 import lexis.shared.generated.resources.Res
 import lexis.shared.generated.resources.vocabulary_error_network
 import lexis.shared.generated.resources.vocabulary_error_unauthorized
+import org.example.project.common.presentation.search.SEARCH_DELAY_MS
 import org.example.project.common.presentation.ui.helpers.UiText
 import org.example.project.core.network.ApiException
 import org.example.project.feature.auth.domain.model.User
@@ -23,7 +24,6 @@ import org.example.project.feature.auth.domain.session.AuthSessionStore
 import org.example.project.feature.vocabulary.domain.model.VocabularyWord
 import org.example.project.feature.vocabulary.domain.model.WordSource
 import org.example.project.feature.vocabulary.domain.repository.VocabularyRepository
-import org.example.project.feature.vocabulary.presentation.list.SEARCH_DELAY_MS
 import org.example.project.feature.vocabulary.presentation.list.VocabularyEvent
 import org.example.project.feature.vocabulary.presentation.list.VocabularyViewModel
 import org.example.project.feature.vocabulary.presentation.note.WordNoteEvent

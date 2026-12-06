@@ -59,6 +59,8 @@ internal class LineHistoryRepository(
 
     override suspend fun getRecognitionDetail(id: Long): RecognitionDetail = error("Not expected")
 
+    override suspend fun searchHistory(query: String): List<RecognitionHistoryItem> = error("Not expected")
+
     override suspend fun correctLine(id: Long, line: Int, text: String): Prediction {
         lastCorrection = Triple(id, line, text)
         return correct(id, line, text).also { correctedResults.emit(it) }
@@ -78,6 +80,8 @@ internal class RecordingVocabularyRepository(
         refreshError?.let { throw it }
         return emptyList()
     }
+
+    override suspend fun search(query: String): List<VocabularyWord> = error("Not expected")
 
     override suspend fun get(id: Long): VocabularyWord = error("Not expected")
 
