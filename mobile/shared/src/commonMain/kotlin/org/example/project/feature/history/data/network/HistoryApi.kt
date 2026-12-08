@@ -3,14 +3,19 @@ package org.example.project.feature.history.data.network
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import org.example.project.core.network.ApiConfig
 import org.example.project.core.network.ApiException
 import org.example.project.core.network.apiException
 import org.example.project.core.network.apiJson
+import org.example.project.feature.history.data.network.models.LineCorrectionRequestDto
 import org.example.project.feature.history.data.network.models.RecognitionDto
 
 class HistoryApi(
@@ -37,9 +42,28 @@ class HistoryApi(
         return response.body()
     }
 
-    private suspend fun clientGet(endpoint: String): HttpResponse {
+    /**
+     * Replaces the words of one line of a saved result with [text]. [line] counts from 0.
+     * The backend places the new words on the page and returns the whole updated result.
+     */
+    suspend fun correctLine(id: Long, line: Int, text: String): RecognitionDto {
+        val endpoint = config.url("recognitions/$id/lines/$line")
+        val body = apiJson.encodeToString(LineCorrectionRequestDto(text))
+        return responseBodyOrThrow(
+            send {
+                client.put(endpoint) {
+                    header(HttpHeaders.ContentType, "application/json")
+                    setBody(body)
+                }
+            }
+        )
+    }
+
+    private suspend fun clientGet(endpoint: String): HttpResponse = send { client.get(endpoint) }
+
+    private suspend fun send(call: suspend () -> HttpResponse): HttpResponse {
         return try {
-            client.get(endpoint)
+            call()
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {

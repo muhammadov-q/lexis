@@ -29,4 +29,5 @@ internal fun mapTo(predictionItemDto: PredictionItemDto): WordPrediction =
             definition = predictionItemDto.gloss?.definition.orEmpty(),
         ),
         lineTranslation = predictionItemDto.lineTranslation,
+        corrected = predictionItemDto.corrected,
     )

@@ -10,11 +10,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import org.example.project.common.presentation.linecorrection.LineEditController
 import org.example.project.common.presentation.ui.helpers.UiText
 import org.example.project.core.mvi.setEffect
 import org.example.project.core.mvi.setState
+import org.example.project.feature.camera.domain.model.Prediction
 import org.example.project.feature.camera.domain.usecase.GetModelsUseCase
 import org.example.project.feature.camera.domain.usecase.UploadPhotoUseCase
+import org.example.project.feature.history.domain.usecase.CorrectLineUseCase
 import org.example.project.feature.camera.presentation.mappers.mapPredictionToUiModel
 import org.example.project.feature.camera.presentation.mappers.mapUploadErrorToUiModel
 import org.example.project.feature.camera.presentation.models.CameraScreenErrorState.PhotoUnavailable
@@ -28,6 +31,7 @@ import kotlin.time.ExperimentalTime
 class CameraViewModel(
     private val uploadPhoto: UploadPhotoUseCase,
     private val getModels: GetModelsUseCase,
+    correctLine: CorrectLineUseCase,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CameraContract())
     val state = _state.asStateFlow()
@@ -36,9 +40,30 @@ class CameraViewModel(
     private var uploadJob: Job? = null
     private var latestUploadRequestId: Long = 0
     private var modelsJob: Job? = null
+    private val lineEdits = LineEditController(
+        scope = viewModelScope,
+        correctLine = correctLine,
+        read = { _state.value.lineEdit },
+        write = { lineEdit -> _state.setState { it.copy(lineEdit = lineEdit) } },
+        onCorrected = ::showCorrection,
+    )
 
     init {
         loadModels()
+        viewModelScope.launch { correctLine.corrections.collect(::showCorrection) }
+    }
+
+    private fun showCorrection(prediction: Prediction) {
+        val savedId = prediction.savedId ?: return
+        if (_state.value.prediction?.savedId != savedId) return
+        val corrected = mapPredictionToUiModel(prediction)
+        _state.setState {
+            it.copy(
+                prediction = corrected,
+                selectedPredictionIndex = it.selectedPredictionIndex
+                    ?.takeIf { index -> index in corrected.predictions.indices },
+            )
+        }
     }
 
     fun onEvent(event: CameraEvent) {
@@ -62,6 +87,11 @@ class CameraViewModel(
             is CameraEvent.OnImagePickerProcessingStarted -> setLoading(true)
             is CameraEvent.SelectModel -> onSelectModel(event.id)
             is CameraEvent.ReloadModels -> loadModels()
+            is CameraEvent.LineEdit -> lineEdits.onEvent(
+                event = event.event,
+                recognitionId = _state.value.prediction?.savedId,
+                words = _state.value.prediction?.predictions.orEmpty(),
+            )
         }
     }
 
@@ -140,6 +170,7 @@ class CameraViewModel(
 
     private fun onPhotoPicked(photoBytes: ByteArray?) {
         uploadJob?.cancel()
+        lineEdits.reset()
         setLoading(true)
         photoBytes?.takeIf { it.isNotEmpty() }?.let { bytes ->
             _state.setState {
@@ -164,6 +195,7 @@ class CameraViewModel(
 
     private fun cancelRead() {
         latestUploadRequestId++
+        lineEdits.reset()
         uploadJob?.cancel()
         _state.setState {
             it.copy(
@@ -176,6 +208,7 @@ class CameraViewModel(
 
     private fun upload(photo: ByteArray) {
         uploadJob?.cancel()
+        lineEdits.reset()
         val uploadRequestId = ++latestUploadRequestId
         val startedAtMs = Clock.System.now().toEpochMilliseconds()
         _state.setState { it.copy(isLoading = true, readStartedAtMs = startedAtMs) }

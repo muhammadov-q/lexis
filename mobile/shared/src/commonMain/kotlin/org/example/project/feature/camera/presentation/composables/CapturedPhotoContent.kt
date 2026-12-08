@@ -1,5 +1,7 @@
 package org.example.project.feature.camera.presentation.composables
 
+import org.example.project.common.presentation.linecorrection.LineEditEvent
+import org.example.project.common.presentation.linecorrection.LineEditState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +47,8 @@ fun CapturedPhotoContent(
     onOpenSaved: (Long) -> Unit = {},
     onSignInRequested: () -> Unit = {},
     onOpenVocabularyWord: (Long) -> Unit = {},
+    lineEdit: LineEditState? = null,
+    onLineEditEvent: (LineEditEvent) -> Unit = {},
 ) {
     val image = photo?.let { remember(photo) { decodePhoto(photo) } }
 
@@ -95,6 +99,9 @@ fun CapturedPhotoContent(
                 words = prediction.predictions,
                 selectedPredictionIndex = selectedPredictionIndex,
                 onPredictionSelected = onPredictionSelected,
+                lineEdit = lineEdit,
+                // Only a saved result can be corrected, so guests read without the pencil.
+                onLineEditEvent = onLineEditEvent.takeIf { isAuthenticated && prediction.savedId != null },
             )
         } else if (!isReading) {
             LexisButton(

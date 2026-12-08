@@ -25,6 +25,7 @@ class PredictionMapperTest {
                         definition = "A word or account.",
                     ),
                     lineTranslation = "The word.",
+                    corrected = true,
                 ),
             ),
             modelVersion = "0.1.0",
@@ -45,6 +46,7 @@ class PredictionMapperTest {
         assertEquals("word", item.gloss.translation)
         assertEquals("A word or account.", item.gloss.definition)
         assertEquals("The word.", item.lineTranslation)
+        assertTrue(item.corrected)
     }
 
     @Test

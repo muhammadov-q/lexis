@@ -35,7 +35,8 @@ internal fun SelectedWord(
 
         WordHeading(words = words, index = index, onPredictionSelected = onPredictionSelected)
 
-        if (word.hasGloss()) {
+        // A corrected word keeps the gloss box, like the web app, so it can say who wrote it.
+        if (word.hasGloss() || word.corrected) {
             WordGloss(word = word)
         } else {
             val confidence = word.confidence()
