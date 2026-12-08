@@ -595,6 +595,40 @@ class CameraViewModelTest {
     }
 
     @Test
+    fun aLineCorrectedInHistoryUpdatesTheCameraResult() = runCameraTest {
+        val corrected = samplePrediction().let { prediction ->
+            prediction.copy(
+                predictions = prediction.predictions.mapIndexed { index, word ->
+                    if (index == 1) word.copy(text = "ἐστί", corrected = true) else word
+                },
+                savedId = 5,
+            )
+        }
+        val history = LineHistoryRepository { id, _, _ -> corrected.copy(savedId = id) }
+        val correctLine = CorrectLineUseCase(history, RecordingVocabularyRepository())
+        val repository = object : PhotoRepository {
+            override suspend fun uploadPhoto(photo: ByteArray, model: String?) = samplePrediction().copy(savedId = 5)
+            override suspend fun getModels() = OcrModels(listOf(OcrModel("default", "Default", "Default model")), "default")
+        }
+        val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository), correctLine)
+        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
+        advanceUntilIdle()
+
+        correctLine(6, 0, "λόγος ἐστί")
+        advanceUntilIdle()
+        assertEquals(listOf("λόγος", "ἐστίν"), viewModel.state.value.prediction!!.predictions.map { it.text })
+
+        correctLine(5, 0, "λόγος ἐστί")
+        advanceUntilIdle()
+        val words = viewModel.state.value.prediction!!.predictions
+        assertEquals(listOf("λόγος", "ἐστί"), words.map { it.text })
+        assertTrue(words[1].corrected)
+
+        viewModel.onEvent(CameraEvent.LineEdit(LineEditEvent.EditRequested(0)))
+        assertEquals("λόγος ἐστί", viewModel.state.value.lineEdit?.original)
+    }
+
+    @Test
     fun aResultThatIsNotSavedCannotBeCorrected() = runCameraTest {
         val viewModel = createViewModel(upload = { samplePrediction() })
         viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))

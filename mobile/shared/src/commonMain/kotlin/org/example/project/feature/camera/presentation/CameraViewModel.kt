@@ -14,6 +14,7 @@ import org.example.project.common.presentation.linecorrection.LineEditController
 import org.example.project.common.presentation.ui.helpers.UiText
 import org.example.project.core.mvi.setEffect
 import org.example.project.core.mvi.setState
+import org.example.project.feature.camera.domain.model.Prediction
 import org.example.project.feature.camera.domain.usecase.GetModelsUseCase
 import org.example.project.feature.camera.domain.usecase.UploadPhotoUseCase
 import org.example.project.feature.history.domain.usecase.CorrectLineUseCase
@@ -44,20 +45,25 @@ class CameraViewModel(
         correctLine = correctLine,
         read = { _state.value.lineEdit },
         write = { lineEdit -> _state.setState { it.copy(lineEdit = lineEdit) } },
-        onCorrected = { prediction ->
-            val corrected = mapPredictionToUiModel(prediction)
-            _state.setState {
-                it.copy(
-                    prediction = corrected,
-                    selectedPredictionIndex = it.selectedPredictionIndex
-                        ?.takeIf { index -> index in corrected.predictions.indices },
-                )
-            }
-        },
+        onCorrected = ::showCorrection,
     )
 
     init {
         loadModels()
+        viewModelScope.launch { correctLine.corrections.collect(::showCorrection) }
+    }
+
+    private fun showCorrection(prediction: Prediction) {
+        val savedId = prediction.savedId ?: return
+        if (_state.value.prediction?.savedId != savedId) return
+        val corrected = mapPredictionToUiModel(prediction)
+        _state.setState {
+            it.copy(
+                prediction = corrected,
+                selectedPredictionIndex = it.selectedPredictionIndex
+                    ?.takeIf { index -> index in corrected.predictions.indices },
+            )
+        }
     }
 
     fun onEvent(event: CameraEvent) {

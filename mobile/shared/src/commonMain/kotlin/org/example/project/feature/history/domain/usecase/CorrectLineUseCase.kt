@@ -1,6 +1,7 @@
 package org.example.project.feature.history.domain.usecase
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import org.example.project.feature.camera.domain.model.Prediction
 import org.example.project.feature.history.domain.repository.HistoryRepository
 import org.example.project.feature.vocabulary.domain.repository.VocabularyRepository
@@ -13,6 +14,8 @@ class CorrectLineUseCase(
     private val history: HistoryRepository,
     private val vocabulary: VocabularyRepository,
 ) {
+    val corrections: Flow<Prediction> get() = history.correctedResults
+
     suspend operator fun invoke(recognitionId: Long, line: Int, text: String): Prediction {
         val prediction = history.correctLine(recognitionId, line, text.trim())
         try {

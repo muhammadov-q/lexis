@@ -35,7 +35,7 @@ class LineEditController(
                 ?.takeIf { !it.isSaving }
                 ?.let { write(it.copy(draft = event.text, error = null)) }
             is LineEditEvent.SaveRequested -> save(recognitionId)
-            is LineEditEvent.CancelRequested -> reset()
+            is LineEditEvent.CancelRequested -> if (read()?.isSaving != true) reset()
         }
     }
 

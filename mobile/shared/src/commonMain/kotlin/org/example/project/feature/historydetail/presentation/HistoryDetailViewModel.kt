@@ -12,6 +12,7 @@ import org.example.project.core.mvi.setState
 import org.example.project.core.network.ApiException
 import org.example.project.feature.auth.domain.session.AuthSessionStore
 import org.example.project.feature.auth.presentation.resetOnSignOut
+import org.example.project.feature.camera.domain.model.Prediction
 import org.example.project.feature.camera.presentation.mappers.mapPredictionToUiModel
 import org.example.project.feature.history.domain.usecase.CorrectLineUseCase
 import org.example.project.feature.history.domain.usecase.GetRecognitionDetailUseCase
@@ -31,23 +32,27 @@ class HistoryDetailViewModel(
         correctLine = correctLine,
         read = { _state.value.lineEdit },
         write = { lineEdit -> _state.setState { it.copy(lineEdit = lineEdit) } },
-        onCorrected = { prediction ->
-            _state.setState { current ->
-                val detail = current.selectedDetail ?: return@setState current
-                current.copy(
-                    selectedDetail = detail.copy(prediction = prediction),
-                    selectedPredictionIndex = current.selectedPredictionIndex
-                        ?.takeIf { it in prediction.predictions.indices },
-                )
-            }
-        },
+        onCorrected = ::showCorrection,
     )
 
     init {
+        viewModelScope.launch { correctLine.corrections.collect(::showCorrection) }
         resetOnSignOut(authSessionStore) {
             cancelRequest()
             lineEdits.reset()
             _state.value = HistoryDetailContract()
+        }
+    }
+
+    private fun showCorrection(prediction: Prediction) {
+        _state.setState { current ->
+            val detail = current.selectedDetail ?: return@setState current
+            if (prediction.savedId != detail.id) return@setState current
+            current.copy(
+                selectedDetail = detail.copy(prediction = prediction),
+                selectedPredictionIndex = current.selectedPredictionIndex
+                    ?.takeIf { it in prediction.predictions.indices },
+            )
         }
     }
 

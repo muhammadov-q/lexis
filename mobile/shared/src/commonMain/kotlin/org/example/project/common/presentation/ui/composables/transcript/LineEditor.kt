@@ -90,7 +90,10 @@ internal fun LineEditor(
                 buttonSize = LexisButtonSize.Medium,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            TextButton(onClick = { onEvent(LineEditEvent.CancelRequested) }) {
+            TextButton(
+                onClick = { onEvent(LineEditEvent.CancelRequested) },
+                enabled = !state.isSaving,
+            ) {
                 Text(text = stringResource(Res.string.line_cancel), color = LexisColors.Subtext)
             }
         }

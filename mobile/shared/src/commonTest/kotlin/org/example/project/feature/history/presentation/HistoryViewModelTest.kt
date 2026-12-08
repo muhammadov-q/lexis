@@ -3,6 +3,7 @@ package org.example.project.feature.history.presentation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -442,6 +443,45 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun cancelDoesNothingWhileTheLineIsSaving() = runHistoryTest {
+        val gate = CompletableDeferred<Unit>()
+        val corrected = correctedPrediction()
+        val repository = FakeHistoryRepository(correctLineProvider = { _, _, _ ->
+            gate.await()
+            corrected
+        })
+        val viewModel = loadedDetailViewModel(repository)
+
+        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.EditRequested(0)))
+        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.DraftChanged("λόγος ἐστί")))
+        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.SaveRequested))
+        runCurrent()
+        viewModel.onEvent(HistoryDetailEvent.LineEdit(LineEditEvent.CancelRequested))
+        assertTrue(viewModel.state.value.lineEdit!!.isSaving)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.lineEdit)
+        assertEquals(corrected, viewModel.state.value.selectedDetail?.prediction)
+    }
+
+    @Test
+    fun aLineCorrectedOnAnotherScreenUpdatesThePage() = runHistoryTest {
+        val corrected = correctedPrediction()
+        val repository = FakeHistoryRepository()
+        val viewModel = loadedDetailViewModel(repository)
+
+        repository.correctedResults.emit(corrected.copy(savedId = 2))
+        advanceUntilIdle()
+        assertEquals(listOf("λόγος", "ἐστίν"), viewModel.state.value.selectedDetail!!.prediction.predictions.map { it.text })
+
+        repository.correctedResults.emit(corrected)
+        advanceUntilIdle()
+        assertEquals(corrected, viewModel.state.value.selectedDetail?.prediction)
+    }
+
+    @Test
     fun aFailedSaveKeepsTheDraftAndShowsTheBackendMessage() = runHistoryTest {
         val repository = FakeHistoryRepository(correctLineProvider = { _, _, _ ->
             throw ApiException(404, "This result has no line 1.")
@@ -553,8 +593,12 @@ private class FakeHistoryRepository(
 
     override suspend fun correctLine(id: Long, line: Int, text: String): Prediction {
         lastCorrection = Triple(id, line, text)
-        return correctLineProvider?.invoke(id, line, text) ?: error("Not expected")
+        val corrected = correctLineProvider?.invoke(id, line, text) ?: error("Not expected")
+        correctedResults.emit(corrected)
+        return corrected
     }
+
+    override val correctedResults = MutableSharedFlow<Prediction>(extraBufferCapacity = 16)
 }
 
 private fun samplePrediction() = Prediction(

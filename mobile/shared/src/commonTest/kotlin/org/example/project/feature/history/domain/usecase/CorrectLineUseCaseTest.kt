@@ -1,5 +1,6 @@
 package org.example.project.feature.history.domain.usecase
 
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.runTest
@@ -60,8 +61,10 @@ internal class LineHistoryRepository(
 
     override suspend fun correctLine(id: Long, line: Int, text: String): Prediction {
         lastCorrection = Triple(id, line, text)
-        return correct(id, line, text)
+        return correct(id, line, text).also { correctedResults.emit(it) }
     }
+
+    override val correctedResults = MutableSharedFlow<Prediction>(extraBufferCapacity = 16)
 }
 
 internal class RecordingVocabularyRepository(

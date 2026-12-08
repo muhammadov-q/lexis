@@ -3,6 +3,9 @@ package org.example.project.feature.history.data.repository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import org.example.project.feature.history.data.network.HistoryApi
 import org.example.project.feature.history.data.network.models.RecognitionDto
 import org.example.project.feature.camera.data.network.models.mapTo
@@ -14,6 +17,9 @@ import org.example.project.feature.history.domain.repository.HistoryRepository
 class HistoryRepositoryImpl(
     private val api: HistoryApi,
 ) : HistoryRepository {
+    private val corrections = MutableSharedFlow<Prediction>(extraBufferCapacity = 16)
+    override val correctedResults: SharedFlow<Prediction> = corrections.asSharedFlow()
+
     override suspend fun getHistory(): List<RecognitionHistoryItem> {
         return api.getRecognitions().map { it.toHistoryItem() }
     }
@@ -35,7 +41,9 @@ class HistoryRepositoryImpl(
     }
 
     override suspend fun correctLine(id: Long, line: Int, text: String): Prediction {
-        return api.correctLine(id, line, text).toPrediction()
+        val corrected = api.correctLine(id, line, text).toPrediction()
+        corrections.emit(corrected)
+        return corrected
     }
 
     private fun RecognitionDto.toPrediction(): Prediction = Prediction(
