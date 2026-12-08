@@ -155,7 +155,7 @@ class AppViewModelTest {
     }
 
     @Test
-    fun signOutImmediatelyReturnsToGuestAndClearsPendingNavigation() = runAppTest {
+    fun signOutGoesToSignInAndSigningInAgainOpensTheApp() = runAppTest {
         val user = User(4, "signed@in.com", null, null)
         val sessionStore = AuthSessionStore()
         val repository = FakeAuthRepository(user, sessionStore)
@@ -174,11 +174,18 @@ class AppViewModelTest {
 
         assertFalse(viewModel.state.value.isSigningOut)
         assertEquals(1, repository.signOutRequests)
-        assertEquals(listOf(AppEffect.NavigateToAuth(AuthMode.SignIn), AppEffect.NavigateToCameraRoot), effects)
+        assertEquals(listOf(AppEffect.NavigateToAuth(AuthMode.SignIn), AppEffect.NavigateToSignInAfterSignOut), effects)
 
         sessionStore.setAuthenticated(user)
         advanceUntilIdle()
-        assertEquals(listOf(AppEffect.NavigateToAuth(AuthMode.SignIn), AppEffect.NavigateToCameraRoot), effects)
+        assertEquals(
+            listOf(
+                AppEffect.NavigateToAuth(AuthMode.SignIn),
+                AppEffect.NavigateToSignInAfterSignOut,
+                AppEffect.NavigateToDashboard,
+            ),
+            effects,
+        )
     }
 
     @Test
@@ -200,7 +207,7 @@ class AppViewModelTest {
         assertFalse(viewModel.state.value.isSigningOut)
         assertEquals(UiText.Resource(Res.string.auth_error_network), viewModel.state.value.error)
         assertEquals(1, repository.signOutRequests)
-        assertEquals(AppEffect.NavigateToCameraRoot, viewModel.effects.first())
+        assertEquals(AppEffect.NavigateToSignInAfterSignOut, viewModel.effects.first())
     }
 
     private fun TestScope.createViewModel(

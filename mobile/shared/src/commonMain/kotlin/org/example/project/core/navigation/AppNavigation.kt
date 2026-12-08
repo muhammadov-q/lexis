@@ -54,8 +54,22 @@ fun NavHostController.navigateAuth(mode: AuthMode) {
 }
 
 fun NavHostController.navigateCameraRoot() {
+    val cameraInStack = runCatching { getBackStackEntry(Screen.CameraView.route) }.isSuccess
     navigate(Screen.CameraView.route) {
-        popUpTo(Screen.CameraView.route) { inclusive = false }
+        if (cameraInStack) {
+            popUpTo(Screen.CameraView.route) { inclusive = false }
+        } else {
+            popUpTo(graph.id) { inclusive = true }
+        }
+        launchSingleTop = true
+    }
+}
+
+/** Drops every screen and saved tab, so nothing of the signed-out user stays in memory. */
+fun NavHostController.navigateSignInAfterSignOut() {
+    Screen.entries.forEach { clearBackStack(it.route) }
+    navigate(AppRoutes.AUTH_SIGN_IN) {
+        popUpTo(graph.id) { inclusive = true }
         launchSingleTop = true
     }
 }

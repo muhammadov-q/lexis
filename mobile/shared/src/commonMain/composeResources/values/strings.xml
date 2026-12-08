@@ -85,7 +85,18 @@
     <string name="action_choose_photo">Choose from photos</string>
     <string name="action_take_new_photo">Take a new photo</string>
     <string name="action_choose_another_photo">Choose another photo from photos</string>
+    <string name="action_try_another_image">Try another image</string>
     <string name="action_retry">Retry</string>
+
+    <!-- Crop, with the web app's words -->
+    <string name="action_crop">Crop</string>
+    <string name="crop_title">Crop image</string>
+    <string name="crop_hint">Drag the rectangle or its edges to select the area you want to recognize.</string>
+    <string name="crop_photo_description">Photo to crop</string>
+    <string name="crop_apply">Apply crop</string>
+    <string name="crop_applying">Cropping…</string>
+    <string name="crop_cancel">Cancel</string>
+    <string name="crop_error">Could not crop the image. Try again.</string>
 
     <!-- Upload errors -->
     <string name="error_service_offline_title">Recognition service offline</string>

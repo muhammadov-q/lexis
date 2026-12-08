@@ -26,11 +26,15 @@ import org.example.project.feature.camera.domain.model.WordPrediction
 import org.example.project.feature.camera.domain.repository.PhotoRepository
 import org.example.project.feature.camera.domain.usecase.UploadPhotoUseCase
 import org.example.project.feature.camera.domain.usecase.GetModelsUseCase
+import org.example.project.feature.camera.presentation.helpers.CropArea
+import org.example.project.feature.camera.presentation.helpers.PhotoCropper
 import org.example.project.feature.camera.presentation.models.CameraScreenErrorState
 import org.example.project.feature.camera.presentation.models.CameraScreenState
 import org.example.project.feature.history.domain.usecase.CorrectLineUseCase
 import org.example.project.feature.history.domain.usecase.LineHistoryRepository
 import org.example.project.feature.history.domain.usecase.RecordingVocabularyRepository
+import lexis.shared.generated.resources.Res
+import lexis.shared.generated.resources.crop_error
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -70,7 +74,7 @@ class CameraViewModelTest {
         assertTrue(viewModel.state.value.modelsError)
         assertNull(viewModel.state.value.selectedModel)
         val photo = byteArrayOf(4, 5)
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(photo))
+        viewModel.pickAndRead(photo)
         advanceUntilIdle()
         assertNull(uploads.single().second)
 
@@ -79,7 +83,7 @@ class CameraViewModelTest {
         advanceUntilIdle()
         assertEquals("first", viewModel.state.value.selectedModel)
         viewModel.onEvent(CameraEvent.SelectModel("second"))
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(photo))
+        viewModel.pickAndRead(photo)
         advanceUntilIdle()
         assertEquals("second", uploads.last().second)
         assertContentEquals(photo, uploads.last().first)
@@ -113,7 +117,7 @@ class CameraViewModelTest {
         val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository), unusedCorrectLine())
         advanceUntilIdle()
         val photo = byteArrayOf(7)
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(photo))
+        viewModel.pickAndRead(photo)
         runCurrent()
         viewModel.onEvent(CameraEvent.SelectModel("b"))
         assertEquals("a", viewModel.state.value.selectedModel)
@@ -149,7 +153,7 @@ class CameraViewModelTest {
         val photo = byteArrayOf(3, 4, 5)
         advanceUntilIdle()
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(photo))
+        viewModel.pickAndRead(photo)
         advanceUntilIdle()
         viewModel.onEvent(CameraEvent.SelectModel("second"))
         advanceUntilIdle()
@@ -194,7 +198,7 @@ class CameraViewModelTest {
     @Test
     fun photoCaptureFailureShowsTheErrorAndKeepsThePhotoAndResult() = runCameraTest {
         val viewModel = createViewModel { samplePrediction() }
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.pickAndRead(byteArrayOf(1))
         advanceUntilIdle()
 
         viewModel.onEvent(CameraEvent.OnPhotoCaptureFailed("No camera app is available on this device."))
@@ -268,7 +272,7 @@ class CameraViewModelTest {
             prediction
         }
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(photo))
+        viewModel.pickAndRead(photo)
         advanceUntilIdle()
 
         val state = viewModel.state.value
@@ -290,7 +294,7 @@ class CameraViewModelTest {
             samplePrediction()
         }
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1, 2, 3)))
+        viewModel.pickAndRead(byteArrayOf(1, 2, 3))
         advanceUntilIdle()
         assertEquals(1, uploads)
         assertNull(viewModel.state.value.selectedPredictionIndex)
@@ -312,12 +316,12 @@ class CameraViewModelTest {
             if (uploads == 1) firstPrediction else secondPrediction
         }
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1, 1, 1)))
+        viewModel.pickAndRead(byteArrayOf(1, 1, 1))
         advanceUntilIdle()
         viewModel.onEvent(CameraEvent.SelectPrediction(1))
         assertEquals(1, viewModel.state.value.selectedPredictionIndex)
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(2, 2, 2)))
+        viewModel.pickAndRead(byteArrayOf(2, 2, 2))
 
         val transientState = viewModel.state.value
         assertNull(transientState.prediction)
@@ -338,7 +342,7 @@ class CameraViewModelTest {
             throw ApiException(503)
         }
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(9, 9, 9)))
+        viewModel.pickAndRead(byteArrayOf(9, 9, 9))
         advanceUntilIdle()
 
         val state = viewModel.state.value
@@ -360,7 +364,7 @@ class CameraViewModelTest {
             samplePrediction()
         }
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(photo))
+        viewModel.pickAndRead(photo)
         advanceUntilIdle()
         assertIs<CameraScreenState.Error>(viewModel.state.value.cameraScreenState)
 
@@ -391,9 +395,9 @@ class CameraViewModelTest {
             }
         }
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1, 1, 1)))
+        viewModel.pickAndRead(byteArrayOf(1, 1, 1))
         advanceUntilIdle()
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(2, 2, 2)))
+        viewModel.pickAndRead(byteArrayOf(2, 2, 2))
 
         secondUpload.complete(samplePrediction(modelVersion = "v2"))
         advanceUntilIdle()
@@ -426,10 +430,10 @@ class CameraViewModelTest {
             samplePrediction(modelVersion = "v2")
         }
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1, 1, 1)))
+        viewModel.pickAndRead(byteArrayOf(1, 1, 1))
         advanceUntilIdle()
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(2, 2, 2)))
+        viewModel.pickAndRead(byteArrayOf(2, 2, 2))
         advanceUntilIdle()
 
         firstUploadCancelled.await()
@@ -462,7 +466,7 @@ class CameraViewModelTest {
     @Test
     fun tappingTheSelectedWordAgainClearsTheSelection() = runCameraTest {
         val viewModel = createViewModel { samplePrediction() }
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.pickAndRead(byteArrayOf(1))
         advanceUntilIdle()
 
         viewModel.onEvent(CameraEvent.SelectPrediction(1))
@@ -480,7 +484,7 @@ class CameraViewModelTest {
         }
         advanceUntilIdle()
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.pickAndRead(byteArrayOf(1))
         runCurrent()
         gate.complete(Unit)
         advanceUntilIdle()
@@ -493,7 +497,7 @@ class CameraViewModelTest {
     @Test
     fun selectingAWordOutsideThePageKeepsTheCurrentSelection() = runCameraTest {
         val viewModel = createViewModel { samplePrediction() }
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.pickAndRead(byteArrayOf(1))
         advanceUntilIdle()
 
         viewModel.onEvent(CameraEvent.SelectPrediction(1))
@@ -506,7 +510,7 @@ class CameraViewModelTest {
     fun readStartIsKeptWhileTheOverlayFadesOutAndResetByTheNextSpinner() = runCameraTest {
         val viewModel = createViewModel { samplePrediction() }
         advanceUntilIdle()
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.pickAndRead(byteArrayOf(1))
         advanceUntilIdle()
 
         assertFalse(viewModel.state.value.isLoading)
@@ -523,7 +527,7 @@ class CameraViewModelTest {
         val viewModel = createViewModel { awaitCancellation() }
         advanceUntilIdle()
         val photo = byteArrayOf(9, 9)
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(photo))
+        viewModel.pickAndRead(photo)
         runCurrent()
         assertNotNull(viewModel.state.value.readStartedAtMs)
 
@@ -546,7 +550,7 @@ class CameraViewModelTest {
         }
         advanceUntilIdle()
 
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.pickAndRead(byteArrayOf(1))
         runCurrent()
         viewModel.onEvent(CameraEvent.CancelReadRequested)
         viewModel.onEvent(CameraEvent.RetryUploadRequested)
@@ -577,7 +581,7 @@ class CameraViewModelTest {
             GetModelsUseCase(repository),
             CorrectLineUseCase(history, vocabulary),
         )
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.pickAndRead(byteArrayOf(1))
         advanceUntilIdle()
 
         viewModel.onEvent(CameraEvent.LineEdit(LineEditEvent.EditRequested(0)))
@@ -611,7 +615,7 @@ class CameraViewModelTest {
             override suspend fun getModels() = OcrModels(listOf(OcrModel("default", "Default", "Default model")), "default")
         }
         val viewModel = CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository), correctLine)
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.pickAndRead(byteArrayOf(1))
         advanceUntilIdle()
 
         correctLine(6, 0, "λόγος ἐστί")
@@ -629,9 +633,129 @@ class CameraViewModelTest {
     }
 
     @Test
+    fun aPickedPhotoIsShownButNotReadUntilAsked() = runCameraTest {
+        var uploads = 0
+        val viewModel = createViewModel(upload = { uploads++; samplePrediction() })
+        advanceUntilIdle()
+
+        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1, 2)))
+        advanceUntilIdle()
+
+        assertEquals(CameraScreenState.PhotoCaptured, viewModel.state.value.cameraScreenState)
+        assertContentEquals(byteArrayOf(1, 2), viewModel.state.value.photo)
+        assertFalse(viewModel.state.value.isLoading)
+        assertNull(viewModel.state.value.prediction)
+        assertEquals(0, uploads)
+
+        viewModel.onEvent(CameraEvent.RetryUploadRequested)
+        advanceUntilIdle()
+
+        assertEquals(1, uploads)
+        assertNotNull(viewModel.state.value.prediction)
+    }
+
+    @Test
+    fun tryingAnotherImageGoesBackToTheStartAndKeepsTheModel() = runCameraTest {
+        val viewModel = createViewModel(upload = { awaitCancellation() })
+        advanceUntilIdle()
+        viewModel.pickAndRead(byteArrayOf(1))
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoading)
+
+        viewModel.onEvent(CameraEvent.PhotoCleared)
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(CameraScreenState.NoPhotoCaptured, state.cameraScreenState)
+        assertNull(state.photo)
+        assertNull(state.prediction)
+        assertFalse(state.isLoading)
+        assertEquals("default", state.selectedModel)
+    }
+
+    @Test
+    fun aCroppedPhotoIsReadOnlyWhenAsked() = runCameraTest {
+        val uploads = mutableListOf<ByteArray>()
+        var cropped: Pair<ByteArray, CropArea>? = null
+        val viewModel = createViewModel(
+            upload = { photo -> uploads += photo; samplePrediction() },
+            cropper = PhotoCropper { photo, area -> cropped = photo to area; byteArrayOf(9, 9) },
+        )
+        viewModel.pickAndRead(byteArrayOf(1, 2, 3))
+        advanceUntilIdle()
+
+        viewModel.onEvent(CameraEvent.CropRequested)
+        assertEquals(PhotoCropState(), viewModel.state.value.crop)
+
+        val area = CropArea(0.2f, 0.1f, 0.5f, 0.6f)
+        viewModel.onEvent(CameraEvent.CropApplied(area))
+        advanceUntilIdle()
+
+        assertContentEquals(byteArrayOf(1, 2, 3), cropped?.first)
+        assertEquals(area, cropped?.second)
+        assertNull(viewModel.state.value.crop)
+        assertContentEquals(byteArrayOf(9, 9), viewModel.state.value.photo)
+        assertNull(viewModel.state.value.prediction)
+        assertEquals(1, uploads.size)
+
+        viewModel.onEvent(CameraEvent.RetryUploadRequested)
+        advanceUntilIdle()
+
+        assertContentEquals(byteArrayOf(9, 9), uploads.last())
+        assertNotNull(viewModel.state.value.prediction)
+    }
+
+    @Test
+    fun cancellingACropKeepsThePhotoAndItsResult() = runCameraTest {
+        val viewModel = createViewModel(upload = { samplePrediction() })
+        viewModel.pickAndRead(byteArrayOf(1))
+        advanceUntilIdle()
+        val result = viewModel.state.value.prediction
+
+        viewModel.onEvent(CameraEvent.CropRequested)
+        viewModel.onEvent(CameraEvent.CropCancelled)
+
+        assertNull(viewModel.state.value.crop)
+        assertContentEquals(byteArrayOf(1), viewModel.state.value.photo)
+        assertEquals(result, viewModel.state.value.prediction)
+    }
+
+    @Test
+    fun aFailedCropStaysInTheCropperWithAMessage() = runCameraTest {
+        var uploads = 0
+        val viewModel = createViewModel(
+            upload = { uploads++; samplePrediction() },
+            cropper = PhotoCropper { _, _ -> throw IllegalStateException("broken image") },
+        )
+        viewModel.pickAndRead(byteArrayOf(1))
+        advanceUntilIdle()
+
+        viewModel.onEvent(CameraEvent.CropRequested)
+        viewModel.onEvent(CameraEvent.CropApplied(CropArea.Initial))
+        advanceUntilIdle()
+
+        assertEquals(PhotoCropState(error = UiText.Resource(Res.string.crop_error)), viewModel.state.value.crop)
+        assertContentEquals(byteArrayOf(1), viewModel.state.value.photo)
+        assertEquals(1, uploads)
+    }
+
+    @Test
+    fun croppingWhileThePageIsReadStopsTheRead() = runCameraTest {
+        val viewModel = createViewModel(upload = { awaitCancellation() })
+        viewModel.pickAndRead(byteArrayOf(1))
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoading)
+
+        viewModel.onEvent(CameraEvent.CropRequested)
+
+        assertFalse(viewModel.state.value.isLoading)
+        assertNotNull(viewModel.state.value.crop)
+    }
+
+    @Test
     fun aResultThatIsNotSavedCannotBeCorrected() = runCameraTest {
         val viewModel = createViewModel(upload = { samplePrediction() })
-        viewModel.onEvent(CameraEvent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.pickAndRead(byteArrayOf(1))
         advanceUntilIdle()
 
         viewModel.onEvent(CameraEvent.LineEdit(LineEditEvent.EditRequested(0)))
@@ -667,6 +791,11 @@ class CameraViewModelTest {
         modelVersion = modelVersion
     )
 
+    private fun CameraViewModel.pickAndRead(photo: ByteArray) {
+        onEvent(CameraEvent.OnPhotoPicked(photo))
+        onEvent(CameraEvent.RetryUploadRequested)
+    }
+
     private fun runCameraTest(block: suspend TestScope.() -> Unit) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
@@ -678,13 +807,14 @@ class CameraViewModelTest {
     }
 
     private fun createViewModel(
+        cropper: PhotoCropper = PhotoCropper { _, _ -> error("Unexpected crop") },
         upload: suspend (ByteArray) -> Prediction = { error("Unexpected upload") },
     ): CameraViewModel {
         val repository = object : PhotoRepository {
             override suspend fun uploadPhoto(photo: ByteArray, model: String?): Prediction = upload(photo)
             override suspend fun getModels() = OcrModels(listOf(OcrModel("default", "Default", "Default model")), "default")
         }
-        return CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository), unusedCorrectLine())
+        return CameraViewModel(UploadPhotoUseCase(repository), GetModelsUseCase(repository), unusedCorrectLine(), cropper)
     }
 }
 

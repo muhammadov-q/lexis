@@ -28,6 +28,7 @@ import org.example.project.core.navigation.AppRoutes
 import org.example.project.core.navigation.Screen
 import org.example.project.core.navigation.navigateAuth
 import org.example.project.core.navigation.navigateCameraRoot
+import org.example.project.core.navigation.navigateSignInAfterSignOut
 import org.example.project.feature.auth.presentation.AuthMode
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -46,7 +47,7 @@ internal fun AppContent() {
             when (effect) {
                 is AppEffect.NavigateToAuth -> navController.navigateAuth(effect.mode)
                 is AppEffect.NavigateToDashboard -> navController.navigateCameraRoot()
-                is AppEffect.NavigateToCameraRoot -> navController.navigateCameraRoot()
+                is AppEffect.NavigateToSignInAfterSignOut -> navController.navigateSignInAfterSignOut()
             }
         }
     }

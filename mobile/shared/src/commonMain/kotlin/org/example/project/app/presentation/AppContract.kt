@@ -20,5 +20,5 @@ sealed interface AppEvent {
 sealed interface AppEffect {
     data class NavigateToAuth(val mode: AuthMode) : AppEffect
     data object NavigateToDashboard : AppEffect
-    data object NavigateToCameraRoot : AppEffect
+    data object NavigateToSignInAfterSignOut : AppEffect
 }
