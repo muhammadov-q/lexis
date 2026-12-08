@@ -28,6 +28,7 @@ import org.example.project.common.presentation.ui.composables.loading.OverlayLoa
 import org.example.project.common.presentation.ui.theme.LexisColors
 import org.example.project.common.presentation.ui.theme.LexisSpacing
 import org.example.project.common.presentation.ui.theme.LexisTypography
+import org.example.project.feature.camera.presentation.composables.PhotoCropper
 import org.example.project.feature.camera.presentation.composables.CameraPreview
 import org.example.project.feature.camera.presentation.composables.CapturedPhotoContent
 import org.example.project.feature.camera.presentation.composables.EmptyCameraState
@@ -63,6 +64,7 @@ fun CameraScreen(
         onModelSelected = { viewModel.onEvent(CameraEvent.SelectModel(it)) },
         onModelsReload = { viewModel.onEvent(CameraEvent.ReloadModels) },
         onLineEditEvent = { viewModel.onEvent(CameraEvent.LineEdit(it)) },
+        onCameraEvent = viewModel::onEvent,
     )
 
     CameraPreview(
@@ -109,6 +111,7 @@ private fun CameraScreenContent(
     onModelSelected: (String) -> Unit,
     onModelsReload: () -> Unit,
     onLineEditEvent: (LineEditEvent) -> Unit = {},
+    onCameraEvent: (CameraEvent) -> Unit = {},
 ) {
     val showIntro = state.cameraScreenState !is CameraScreenState.PhotoCaptured
 
@@ -160,15 +163,22 @@ private fun CameraScreenContent(
                                 onChooseFromPhotosClicked = onChooseFromPhotosClicked,
                             )
 
-                        is CameraScreenState.PhotoCaptured ->
+                        is CameraScreenState.PhotoCaptured -> if (state.crop != null && state.photo != null) {
+                            PhotoCropper(
+                                modifier = Modifier.padding(top = LexisSpacing.padding_16),
+                                photo = state.photo,
+                                state = state.crop,
+                                onApply = { onCameraEvent(CameraEvent.CropApplied(it)) },
+                                onCancel = { onCameraEvent(CameraEvent.CropCancelled) },
+                            )
+                        } else {
                             CapturedPhotoContent(
                                 modifier = Modifier.padding(top = LexisSpacing.padding_16),
                                 photo = state.photo,
                                 prediction = state.prediction,
                                 selectedPredictionIndex = state.selectedPredictionIndex,
                                 onPredictionSelected = onPredictionSelected,
-                                onTakeNewPhotoClicked = onTakePhotoClicked,
-                                onChooseFromPhotosClicked = onChooseFromPhotosClicked,
+                                onTryAnotherImageClicked = { onCameraEvent(CameraEvent.PhotoCleared) },
                                 readDurationMs = state.readDurationMs,
                                 isAuthenticated = isAuthenticated,
                                 isReading = state.isLoading,
@@ -178,7 +188,9 @@ private fun CameraScreenContent(
                                 onOpenVocabularyWord = onOpenVocabularyWord,
                                 lineEdit = state.lineEdit,
                                 onLineEditEvent = onLineEditEvent,
+                                onCropClicked = { onCameraEvent(CameraEvent.CropRequested) },
                             )
+                        }
 
                         is CameraScreenState.Error ->
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {

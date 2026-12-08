@@ -23,9 +23,9 @@ import org.example.project.common.presentation.models.PredictionModel
 import org.example.project.common.presentation.models.WordPredictionModel
 import org.jetbrains.compose.resources.stringResource
 import lexis.shared.generated.resources.Res
-import lexis.shared.generated.resources.action_choose_another_photo
+import lexis.shared.generated.resources.action_crop
 import lexis.shared.generated.resources.action_read_page
-import lexis.shared.generated.resources.action_take_new_photo
+import lexis.shared.generated.resources.action_try_another_image
 import lexis.shared.generated.resources.captured_photo_description
 import org.example.project.common.presentation.ui.composables.transcript.TranscriptCard
 import org.example.project.common.presentation.ui.composables.worddetails.WordDetailsCard
@@ -37,8 +37,7 @@ fun CapturedPhotoContent(
     prediction: PredictionModel?,
     selectedPredictionIndex: Int?,
     onPredictionSelected: (Int?) -> Unit,
-    onTakeNewPhotoClicked: () -> Unit,
-    onChooseFromPhotosClicked: () -> Unit,
+    onTryAnotherImageClicked: () -> Unit,
     modifier: Modifier = Modifier,
     readDurationMs: Long? = null,
     isReading: Boolean = false,
@@ -49,6 +48,7 @@ fun CapturedPhotoContent(
     onOpenVocabularyWord: (Long) -> Unit = {},
     lineEdit: LineEditState? = null,
     onLineEditEvent: (LineEditEvent) -> Unit = {},
+    onCropClicked: (() -> Unit)? = null,
 ) {
     val image = photo?.let { remember(photo) { decodePhoto(photo) } }
 
@@ -64,6 +64,23 @@ fun CapturedPhotoContent(
                 prediction = prediction,
                 selectedPredictionIndex = selectedPredictionIndex,
                 onPredictionSelected = onPredictionSelected,
+            )
+        }
+
+        if (prediction == null && !isReading) {
+            LexisButton(
+                text = stringResource(Res.string.action_read_page),
+                onClick = onReadPageClicked,
+                buttonStyle = LexisButtonStyle.Primary,
+            )
+        }
+
+        if (image != null && onCropClicked != null) {
+            LexisButton(
+                text = stringResource(Res.string.action_crop),
+                onClick = onCropClicked,
+                buttonStyle = LexisButtonStyle.Secondary,
+                enabled = !isReading,
             )
         }
 
@@ -103,29 +120,13 @@ fun CapturedPhotoContent(
                 // Only a saved result can be corrected, so guests read without the pencil.
                 onLineEditEvent = onLineEditEvent.takeIf { isAuthenticated && prediction.savedId != null },
             )
-        } else if (!isReading) {
-            LexisButton(
-                text = stringResource(Res.string.action_read_page),
-                onClick = onReadPageClicked,
-                buttonStyle = LexisButtonStyle.Primary,
-            )
         }
 
-        Column(modifier = Modifier.padding(top = LexisSpacing.padding_8)) {
-            LexisButton(
-                modifier = Modifier.padding(bottom = LexisSpacing.padding_8),
-                text = stringResource(Res.string.action_take_new_photo),
-                onClick = onTakeNewPhotoClicked,
-                buttonStyle = LexisButtonStyle.Primary,
-            )
-
-            LexisButton(
-                modifier = Modifier.padding(bottom = LexisSpacing.padding_4),
-                text = stringResource(Res.string.action_choose_another_photo),
-                onClick = onChooseFromPhotosClicked,
-                buttonStyle = LexisButtonStyle.Secondary,
-            )
-        }
+        LexisButton(
+            text = stringResource(Res.string.action_try_another_image),
+            onClick = onTryAnotherImageClicked,
+            buttonStyle = LexisButtonStyle.Secondary,
+        )
     }
 }
 
@@ -164,8 +165,7 @@ private fun CapturedPhotoPreview() {
             ),
             selectedPredictionIndex = 0,
             onPredictionSelected = {},
-            onTakeNewPhotoClicked = {},
-            onChooseFromPhotosClicked = {},
+            onTryAnotherImageClicked = {},
         )
     }
 }

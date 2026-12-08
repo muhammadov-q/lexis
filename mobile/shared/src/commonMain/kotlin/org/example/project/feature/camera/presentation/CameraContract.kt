@@ -4,7 +4,9 @@ import org.example.project.common.presentation.linecorrection.LineEditEvent
 import org.example.project.common.presentation.linecorrection.LineEditState
 import org.example.project.feature.camera.presentation.models.CameraScreenState
 import org.example.project.common.presentation.models.PredictionModel
+import org.example.project.common.presentation.ui.helpers.UiText
 import org.example.project.feature.camera.domain.model.OcrModel
+import org.example.project.feature.camera.presentation.helpers.CropArea
 
 data class CameraContract(
     val cameraScreenState: CameraScreenState = CameraScreenState.NoPhotoCaptured,
@@ -19,6 +21,13 @@ data class CameraContract(
     val modelsLoading: Boolean = true,
     val modelsError: Boolean = false,
     val lineEdit: LineEditState? = null,
+    /** Not null while the photo is being cropped. */
+    val crop: PhotoCropState? = null,
+)
+
+data class PhotoCropState(
+    val isApplying: Boolean = false,
+    val error: UiText? = null,
 )
 
 sealed interface CameraEvent {
@@ -34,6 +43,10 @@ sealed interface CameraEvent {
     data object ReloadModels : CameraEvent
     data object OnImagePickerProcessingStarted : CameraEvent
     data class LineEdit(val event: LineEditEvent) : CameraEvent
+    data object PhotoCleared : CameraEvent
+    data object CropRequested : CameraEvent
+    data object CropCancelled : CameraEvent
+    data class CropApplied(val area: CropArea) : CameraEvent
 }
 
 sealed interface CameraEffect {

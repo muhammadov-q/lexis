@@ -16,6 +16,9 @@ import org.example.project.core.mvi.setEffect
 import org.example.project.core.mvi.setState
 import org.example.project.feature.camera.domain.model.Prediction
 import org.example.project.feature.camera.domain.usecase.GetModelsUseCase
+import org.example.project.feature.camera.presentation.helpers.CropArea
+import org.example.project.feature.camera.presentation.helpers.PhotoCropper
+import org.example.project.feature.camera.presentation.helpers.PlatformPhotoCropper
 import org.example.project.feature.camera.domain.usecase.UploadPhotoUseCase
 import org.example.project.feature.history.domain.usecase.CorrectLineUseCase
 import org.example.project.feature.camera.presentation.mappers.mapPredictionToUiModel
@@ -23,6 +26,7 @@ import org.example.project.feature.camera.presentation.mappers.mapUploadErrorToU
 import org.example.project.feature.camera.presentation.models.CameraScreenErrorState.PhotoUnavailable
 import org.example.project.feature.camera.presentation.models.CameraScreenState
 import lexis.shared.generated.resources.Res
+import lexis.shared.generated.resources.crop_error
 import lexis.shared.generated.resources.error_photo_no_data
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -32,6 +36,7 @@ class CameraViewModel(
     private val uploadPhoto: UploadPhotoUseCase,
     private val getModels: GetModelsUseCase,
     correctLine: CorrectLineUseCase,
+    private val photoCropper: PhotoCropper = PlatformPhotoCropper,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CameraContract())
     val state = _state.asStateFlow()
@@ -40,6 +45,7 @@ class CameraViewModel(
     private var uploadJob: Job? = null
     private var latestUploadRequestId: Long = 0
     private var modelsJob: Job? = null
+    private var cropJob: Job? = null
     private val lineEdits = LineEditController(
         scope = viewModelScope,
         correctLine = correctLine,
@@ -92,6 +98,39 @@ class CameraViewModel(
                 recognitionId = _state.value.prediction?.savedId,
                 words = _state.value.prediction?.predictions.orEmpty(),
             )
+            is CameraEvent.PhotoCleared -> clearPhoto()
+            is CameraEvent.CropRequested -> startCrop()
+            is CameraEvent.CropCancelled -> if (_state.value.crop?.isApplying == false) {
+                _state.setState { it.copy(crop = null) }
+            }
+            is CameraEvent.CropApplied -> applyCrop(event.area)
+        }
+    }
+
+    private fun startCrop() {
+        if (_state.value.photo == null || _state.value.crop != null) return
+        if (_state.value.isLoading) cancelRead()
+        lineEdits.reset()
+        _state.setState { it.copy(crop = PhotoCropState()) }
+    }
+
+    private fun applyCrop(area: CropArea) {
+        val photo = _state.value.photo ?: return
+        if (_state.value.crop?.isApplying != false) return
+        _state.setState { it.copy(crop = PhotoCropState(isApplying = true)) }
+        cropJob = viewModelScope.launch {
+            try {
+                val cropped = photoCropper.crop(photo, area)
+                _state.setState {
+                    it.copy(crop = null, photo = cropped, prediction = null, selectedPredictionIndex = null)
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                _state.setState {
+                    it.copy(crop = PhotoCropState(error = UiText.Resource(Res.string.crop_error)))
+                }
+            }
         }
     }
 
@@ -168,10 +207,31 @@ class CameraViewModel(
         }
     }
 
+    private fun clearPhoto() {
+        uploadJob?.cancel()
+        cropJob?.cancel()
+        latestUploadRequestId++
+        lineEdits.reset()
+        _state.setState {
+            it.copy(
+                cameraScreenState = CameraScreenState.NoPhotoCaptured,
+                photo = null,
+                prediction = null,
+                selectedPredictionIndex = null,
+                isLoading = false,
+                readStartedAtMs = null,
+                readDurationMs = null,
+                crop = null,
+            )
+        }
+    }
+
     private fun onPhotoPicked(photoBytes: ByteArray?) {
         uploadJob?.cancel()
+        cropJob?.cancel()
+        latestUploadRequestId++
         lineEdits.reset()
-        setLoading(true)
+        _state.setState { it.copy(crop = null) }
         photoBytes?.takeIf { it.isNotEmpty() }?.let { bytes ->
             _state.setState {
                 it.copy(
@@ -179,10 +239,9 @@ class CameraViewModel(
                     photo = bytes,
                     prediction = null,
                     selectedPredictionIndex = null,
-                    isLoading = true
+                    isLoading = false,
                 )
             }
-            upload(bytes)
         } ?: _state.setState {
             it.copy(
                 isLoading = false,

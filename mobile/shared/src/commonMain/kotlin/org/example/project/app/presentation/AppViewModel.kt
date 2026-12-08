@@ -95,9 +95,9 @@ class AppViewModel(
                 error = null,
             )
         }
-        navigateAfterSignIn = false
+        navigateAfterSignIn = true
         authSessionStore.setGuest()
-        sendEffect(AppEffect.NavigateToCameraRoot)
+        sendEffect(AppEffect.NavigateToSignInAfterSignOut)
         viewModelScope.launch {
             try {
                 signOut()

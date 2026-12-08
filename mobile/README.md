@@ -158,32 +158,47 @@ written to `androidApp/build/outputs/apk/debug/`.
 - **Network:** APIs take the shared `ApiConfig` and build URLs with `config.url(...)`. They
   decode with `apiJson` and throw `ApiException(status, detail)`, with status 0 when the
   backend could not be reached. All three are in `core/network`.
-- **Sign-out:** a view model that shows a user's data calls `resetOnSignOut(sessionStore) { ... }`
-  in `init` to clear its state. A repository that caches a user's data clears it itself when
-  the session becomes Guest, like `VocabularyRepositoryImpl`.
+- **Sign-out:** signing out opens the sign-in page with `navigateSignInAfterSignOut()`, which
+  drops every screen and saved tab, so their view models are cleared. A view model that shows a
+  user's data also calls `resetOnSignOut(sessionStore) { ... }` in `init` to clear its state
+  when the session ends some other way, such as an expired session. A repository that caches
+  a user's data clears it itself when the session becomes Guest, like `VocabularyRepositoryImpl`.
 - **Tests:** shared tests are in `shared/src/commonTest/`, in the same package as the code
   they test. Run `./check.sh` before opening a pull request; CI runs the same script.
 
 ## Using the App
 
 You can use the app as a guest, or **Sign in** (top right) to save your results. Signed-in
-users find their pages under **History** and their words under **Vocabulary**.
+users find their pages under **History** and their words under **Vocabulary**. **Sign out**
+clears everything on screen, including the photo and its result, and opens the sign-in
+page; from there you can sign in again or continue as a guest.
 
 1. Choose a model from the list; its names and descriptions come from `GET /models`.
    The backend's default is selected initially. If the list cannot be loaded, use **Reload**
    to retry; recognition remains available and uses the backend default.
-2. Tap **Take a photo** or **Choose from photos**. The app uploads the image with the
+2. Tap **Take a photo** or **Choose from photos**. The photo shows with **Read the page** and
+   **Crop** under it, like the web app. **Read the page** uploads it with the
    selected model to `/predict` for guests or `/recognitions` for signed-in users.
+   **Try another image** goes back to the start, keeping the model.
 3. While the page is read, the app shows **Reading the page** with the elapsed time; tap
    **Cancel** to stop, then **Read the page** to start again.
-4. The page shows a box on every word and the line numbers beside it. The **Word** card shows a close-up of the selected word, its
-   translation, dictionary form, definition and confidence, with arrows to step through
-   the words. Under it, **Read by** names the model and how long it took, and signed-in
-   users can **Open it** in their history. The **Transcript** lists the numbered lines;
-   switch to **With translation** to see each line's translation, or each word's when a
-   line has none. Tap a word or its box to select it, and tap it again to clear.
-5. To use a different model, pick it from the list at the top. The same photo is read
-   again.
+4. The page shows a box on every word and the line numbers beside it. The **Word** card
+   shows a close-up of the selected word, its translation, dictionary form, definition and
+   confidence, with arrows to step through the words. Under it, **Read by** names the model
+   and how long it took, and signed-in users can **Open it** in their history. The
+   **Transcript** lists the numbered lines; switch to **With translation** to see each line's
+   translation, or each word's when a line has none. Tap a word or its box to select it, and
+   tap it again to clear.
+5. To use a different model, pick it from the list at the top. A photo that was already read
+   is read again.
+6. To read only part of the photo, tap **Crop** under it, like the web app. Drag the
+   rectangle to move it, or its edges and corners to resize it, then tap **Apply crop**. The
+   cropped photo replaces the old one; tap **Read the page** to read it. **Cancel** keeps the
+   photo as it was.
+
+Results with a `model_version` of `mock` or `eparchos-` followed by one or more characters
+are placeholders: they return the same words for every page. An invalid image or model
+can cause a validation error; reload the model list or choose another image.
 
 ### History
 
@@ -197,10 +212,6 @@ ignoring accents, breathings and case, so `εξηγησεις` finds `ἐξηγ�
 count reads `1 of 5 results` while you search. When a word on the page matches, the row shows
 it highlighted with a few words around it, and tapping the row opens the page with that word
 selected. If nothing matches, **Clear search** (or the X in the field) shows every page again.
-
-Results with a `model_version` of `mock` or `eparchos-` followed by one or more characters
-are placeholders: they return the same words for every page. An invalid image or model
-can cause a validation error; reload the model list or choose another image.
 
 ### Correct a line
 
