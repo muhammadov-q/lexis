@@ -7,6 +7,9 @@ import org.example.project.feature.history.domain.model.RecognitionHistoryItem
 
 interface HistoryRepository {
     suspend fun getHistory(): List<RecognitionHistoryItem>
+
+    /** The saved results that match [query], each with the word that matched. */
+    suspend fun searchHistory(query: String): List<RecognitionHistoryItem>
     suspend fun getRecognitionDetail(id: Long): RecognitionDetail
 
     /** Replaces the words of [line] (from 0) of saved result [id] with [text]; returns the updated result. */

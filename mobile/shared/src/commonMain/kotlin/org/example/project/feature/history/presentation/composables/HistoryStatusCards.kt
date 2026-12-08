@@ -18,14 +18,14 @@ import lexis.shared.generated.resources.history_retry
 import lexis.shared.generated.resources.history_sign_in
 
 @Composable
-internal fun HistoryErrorCard(message: String, onRetry: () -> Unit) {
+internal fun HistoryErrorCard(message: String, onRetry: () -> Unit, title: String? = null) {
     Card {
         Column(
             modifier = Modifier.padding(LexisSpacing.padding_16),
             verticalArrangement = Arrangement.spacedBy(LexisSpacing.padding_12),
         ) {
             Text(
-                text = stringResource(Res.string.history_error_title),
+                text = title ?: stringResource(Res.string.history_error_title),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(

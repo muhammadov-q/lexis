@@ -61,6 +61,7 @@ internal fun MainNavigation(
                 onCreateAccountRequested = { onEvent(AppEvent.SignInRequested(AuthMode.SignUp)) },
                 onReadPageRequested = navController::navigateCameraRoot,
                 onOpenDetail = navController::navigateHistoryDetail,
+                onOpenMatch = navController::navigateHistoryWord,
             )
         }
         composable(

@@ -40,6 +40,8 @@ class VocabularyRepositoryImpl(
         return words
     }
 
+    override suspend fun search(query: String): List<VocabularyWord> = api.search(query).map { it.toDomain() }
+
     override suspend fun get(id: Long): VocabularyWord {
         val session = sessionStore.mode.value
         val word = api.get(id).toDomain()

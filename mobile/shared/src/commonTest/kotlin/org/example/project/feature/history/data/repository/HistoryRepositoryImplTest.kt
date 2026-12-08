@@ -4,6 +4,7 @@ import org.example.project.core.network.ApiConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -11,10 +12,12 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import org.example.project.core.network.ApiException
 import org.example.project.feature.history.data.network.HistoryApi
+import org.example.project.feature.history.domain.model.HistoryMatch
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class HistoryRepositoryImplTest {
     @Test
@@ -43,6 +46,44 @@ class HistoryRepositoryImplTest {
         assertEquals(1, items.size)
         assertEquals("page.png", items.first().filename)
         assertEquals("λόγος ἐστίν", items.first().previewText)
+    }
+
+    @Test
+    fun searchSendsTheQueryAndPointsAtTheMatchedWord() = runTest {
+        val requests = mutableListOf<HttpRequestData>()
+        val words = (0 until 12).joinToString(",") { word("w$it") }
+        val repository = HistoryRepositoryImpl(
+            jsonApi(requests, """[${recognition(id = 3, words = words, matchedWord = 5)}]"""),
+        )
+
+        val items = repository.searchHistory("εστι")
+
+        val request = requests.single()
+        assertEquals("/recognitions", request.url.encodedPath)
+        assertEquals("εστι", request.url.parameters["q"])
+        assertEquals(
+            HistoryMatch(wordIndex = 5, before = "… w3 w4", word = "w5", after = "w6 w7 w8 w9 w10 w11"),
+            items.single().match,
+        )
+    }
+
+    @Test
+    fun aMatchNearTheStartHasNoEllipsis() = runTest {
+        val words = listOf("λόγος", "ἐστίν", "θεοῦ").joinToString(",") { word(it) }
+        val repository = HistoryRepositoryImpl(jsonApi(body = "[${recognition(id = 1, words = words, matchedWord = 1)}]"))
+
+        val match = repository.searchHistory("εστιν").single().match
+
+        assertEquals(HistoryMatch(wordIndex = 1, before = "λόγος", word = "ἐστίν", after = "θεοῦ"), match)
+    }
+
+    @Test
+    fun aResultThatMatchedByFileNameHasNoMatchedWord() = runTest {
+        val repository = HistoryRepositoryImpl(
+            jsonApi(body = "[${recognition(id = 1, words = word("λόγος"), matchedWord = null)}]"),
+        )
+
+        assertNull(repository.searchHistory("page").single().match)
     }
 
     @Test
@@ -100,6 +141,25 @@ class HistoryRepositoryImplTest {
 
         assertEquals(404, error.status)
     }
+
+    private fun jsonApi(requests: MutableList<HttpRequestData> = mutableListOf(), body: String): HistoryApi {
+        val engine = MockEngine { request ->
+            requests += request
+            respond(
+                content = body,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+        }
+        return HistoryApi(HttpClient(engine), ApiConfig("http://localhost:8000"))
+    }
+
+    private fun word(text: String) =
+        """{"text":"$text","probabilities":{},"box":{"x":1,"y":2,"w":3,"h":4},"line":0,"gloss":null}"""
+
+    private fun recognition(id: Long, words: String, matchedWord: Int?) =
+        """{"id":$id,"created_at":"2026-11-03T10:30:00Z","filename":"page.png","model_version":"m",""" +
+            """"predictions":[$words],"matched_word":${matchedWord ?: "null"}}"""
 
     private fun historyApi(
         listBody: String = "[]",

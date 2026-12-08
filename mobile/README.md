@@ -185,6 +185,19 @@ users find their pages under **History** and their words under **Vocabulary**.
 5. To use a different model, pick it from the list at the top. The same photo is read
    again.
 
+### History
+
+Signed-in users find every page they read under **History**, newest first, with its file
+name, date and first words. Tap a page to open it.
+
+The search bar above the list filters it as you type, like the web app. It sends
+`GET /recognitions?q=` a moment after you stop typing, and the backend matches the file name,
+the words on the page, their dictionary forms and translations, and the line translations,
+ignoring accents, breathings and case, so `εξηγησεις` finds `ἐξηγήσεις`. The
+count reads `1 of 5 results` while you search. When a word on the page matches, the row shows
+it highlighted with a few words around it, and tapping the row opens the page with that word
+selected. If nothing matches, **Clear search** (or the X in the field) shows every page again.
+
 Results with a `model_version` of `mock` or `eparchos-` followed by one or more characters
 are placeholders: they return the same words for every page. An invalid image or model
 can cause a validation error; reload the model list or choose another image.
@@ -219,7 +232,12 @@ Signed-in users can keep a vocabulary of the words they read. It uses the backen
    opens the word.
 3. The **Vocabulary** tab lists your words, newest first, with the page and line they come
    from and their translation.
-4. Tap a word to see its translation, dictionary form and definition, and to edit its note.
+4. The search bar above the list filters it as you type, like the web app. It sends
+   `GET /vocabulary?q=` a moment after you stop typing, and the backend matches the word,
+   its translation, its dictionary form and your note, ignoring accents, breathings and case,
+   so `εστι` finds `ἐστί`. The count reads `2 of 8 words` while you search. If nothing
+   matches, **Clear search** (or the X in the field) shows every word again.
+5. Tap a word to see its translation, dictionary form and definition, and to edit its note.
    The page and line under the meaning open that page with the word selected.
    **Remove word** deletes the word and its note after you confirm.
 

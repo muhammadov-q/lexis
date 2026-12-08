@@ -6,6 +6,8 @@ import org.example.project.feature.history.domain.repository.HistoryRepository
 class GetRecognitionHistoryUseCase(
     private val repository: HistoryRepository,
 ) {
-    suspend operator fun invoke(): List<RecognitionHistoryItem> = repository.getHistory()
+    /** Every saved result, or with a [query] only those that match it. */
+    suspend operator fun invoke(query: String = ""): List<RecognitionHistoryItem> =
+        if (query.isBlank()) repository.getHistory() else repository.searchHistory(query.trim())
 }
 

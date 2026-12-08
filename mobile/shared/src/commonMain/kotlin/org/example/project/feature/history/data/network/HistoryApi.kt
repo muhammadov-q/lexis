@@ -2,8 +2,10 @@ package org.example.project.feature.history.data.network
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -26,6 +28,12 @@ class HistoryApi(
     suspend fun getRecognitions(): List<RecognitionDto> {
         val endpoint = config.url("recognitions")
         return responseBodyOrThrow(clientGet(endpoint))
+    }
+
+    /** The backend matches the file name, the words and their translations, ignoring accents. */
+    suspend fun searchRecognitions(query: String): List<RecognitionDto> {
+        val endpoint = config.url("recognitions")
+        return responseBodyOrThrow(clientGet(endpoint) { parameter("q", query) })
     }
 
     suspend fun getRecognition(id: Long): RecognitionDto {
@@ -59,7 +67,10 @@ class HistoryApi(
         )
     }
 
-    private suspend fun clientGet(endpoint: String): HttpResponse = send { client.get(endpoint) }
+    private suspend fun clientGet(
+        endpoint: String,
+        block: HttpRequestBuilder.() -> Unit = {},
+    ): HttpResponse = send { client.get(endpoint, block) }
 
     private suspend fun send(call: suspend () -> HttpResponse): HttpResponse {
         return try {

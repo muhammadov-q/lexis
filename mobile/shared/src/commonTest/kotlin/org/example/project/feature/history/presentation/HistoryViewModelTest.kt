@@ -6,6 +6,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.example.project.common.presentation.linecorrection.LineEditEvent
 import org.example.project.common.presentation.linecorrection.LineEditState
+import org.example.project.common.presentation.search.SEARCH_DELAY_MS
 import org.example.project.common.presentation.ui.helpers.UiText
 import org.example.project.core.network.ApiException
 import org.example.project.feature.auth.domain.model.User
@@ -21,6 +23,7 @@ import org.example.project.feature.camera.domain.model.Prediction
 import org.example.project.feature.camera.domain.model.PredictionBox
 import org.example.project.feature.camera.domain.model.PredictionGloss
 import org.example.project.feature.camera.domain.model.WordPrediction
+import org.example.project.feature.history.domain.model.HistoryMatch
 import org.example.project.feature.history.domain.model.RecognitionDetail
 import org.example.project.feature.history.domain.model.RecognitionHistoryItem
 import org.example.project.feature.history.domain.repository.HistoryRepository
@@ -39,6 +42,7 @@ import kotlin.test.assertNull
 import lexis.shared.generated.resources.Res
 import lexis.shared.generated.resources.history_error_general
 import lexis.shared.generated.resources.history_error_not_found
+import lexis.shared.generated.resources.history_error_search
 import lexis.shared.generated.resources.history_error_unauthorized
 import lexis.shared.generated.resources.line_error_network
 
@@ -534,6 +538,82 @@ class HistoryViewModelTest {
         return viewModel
     }
 
+    @Test
+    fun typingSearchesOnceThePauseIsOverAndKeepsTheMatch() = runHistoryTest {
+        val match = HistoryMatch(wordIndex = 1, before = "λόγος", word = "ἐστίν", after = "")
+        val repository = FakeHistoryRepository(
+            historyItems = SAVED_RESULTS,
+            searchProvider = { listOf(SAVED_RESULTS.first().copy(match = match)) },
+        )
+        val viewModel = loadedHistory(repository)
+
+        viewModel.onEvent(HistoryEvent.QueryChanged(" εστιν "))
+        advanceTimeBy(SEARCH_DELAY_MS - 1)
+        runCurrent()
+        assertTrue(repository.searches.isEmpty())
+
+        advanceUntilIdle()
+
+        assertEquals(listOf("εστιν"), repository.searches)
+        assertEquals(match, viewModel.state.value.found?.single()?.match)
+        assertEquals(2, viewModel.state.value.items.size)
+    }
+
+    @Test
+    fun noMatchesKeepsTheTermAndClearingShowsEveryResult() = runHistoryTest {
+        val repository = FakeHistoryRepository(historyItems = SAVED_RESULTS, searchProvider = { emptyList() })
+        val viewModel = loadedHistory(repository)
+
+        viewModel.onEvent(HistoryEvent.QueryChanged("χάρις"))
+        advanceUntilIdle()
+        assertEquals(emptyList(), viewModel.state.value.found)
+        assertEquals("χάρις", viewModel.state.value.search?.term)
+
+        viewModel.onEvent(HistoryEvent.SearchCleared)
+        advanceUntilIdle()
+
+        assertEquals("", viewModel.state.value.query)
+        assertNull(viewModel.state.value.found)
+        assertEquals(listOf("χάρις"), repository.searches)
+    }
+
+    @Test
+    fun aFailedSearchCanBeRetried() = runHistoryTest {
+        val repository = FakeHistoryRepository(historyItems = SAVED_RESULTS, searchProvider = { SAVED_RESULTS.take(1) })
+        val viewModel = loadedHistory(repository)
+        repository.searchError = ApiException(500)
+
+        viewModel.onEvent(HistoryEvent.QueryChanged("page"))
+        advanceUntilIdle()
+        assertEquals(UiText.Resource(Res.string.history_error_search), viewModel.state.value.searchError)
+
+        repository.searchError = null
+        viewModel.onEvent(HistoryEvent.SearchRetryRequested)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.searchError)
+        assertEquals(1, viewModel.state.value.found?.size)
+    }
+
+    @Test
+    fun reloadingTheListSearchesAgain() = runHistoryTest {
+        val repository = FakeHistoryRepository(historyItems = SAVED_RESULTS, searchProvider = { SAVED_RESULTS.take(1) })
+        val viewModel = loadedHistory(repository)
+        viewModel.onEvent(HistoryEvent.QueryChanged("page"))
+        advanceUntilIdle()
+
+        viewModel.onEvent(HistoryEvent.LoadRequested)
+        advanceUntilIdle()
+
+        assertEquals(listOf("page", "page"), repository.searches)
+    }
+
+    private suspend fun TestScope.loadedHistory(repository: FakeHistoryRepository) =
+        createViewModel(repository).also {
+            it.onEvent(HistoryEvent.LoadRequested)
+            advanceUntilIdle()
+        }
+
     private fun TestScope.createViewModel(repository: FakeHistoryRepository): HistoryViewModel = HistoryViewModel(
         getRecognitionHistory = GetRecognitionHistoryUseCase(repository),
         authSessionStore = AuthSessionStore(),
@@ -573,11 +653,20 @@ private class FakeHistoryRepository(
     private val historyProvider: (suspend () -> List<RecognitionHistoryItem>)? = null,
     private val detailProvider: (suspend (Long) -> RecognitionDetail)? = null,
     private val correctLineProvider: (suspend (Long, Int, String) -> Prediction)? = null,
+    private val searchProvider: (suspend (String) -> List<RecognitionHistoryItem>)? = null,
 ) : HistoryRepository {
     var lastCorrection: Triple<Long, Int, String>? = null
 
     var detailRequests: Int = 0
     var lastDetailId: Long? = null
+    var searchError: Throwable? = null
+    val searches = mutableListOf<String>()
+
+    override suspend fun searchHistory(query: String): List<RecognitionHistoryItem> {
+        searches += query
+        searchError?.let { throw it }
+        return searchProvider?.invoke(query) ?: emptyList()
+    }
 
     override suspend fun getHistory(): List<RecognitionHistoryItem> {
         historyError?.let { throw it }
@@ -600,6 +689,11 @@ private class FakeHistoryRepository(
 
     override val correctedResults = MutableSharedFlow<Prediction>(extraBufferCapacity = 16)
 }
+
+private val SAVED_RESULTS = listOf(
+    RecognitionHistoryItem(1, "2026-01-01", "page.jpg", "v1", "λόγος ἐστίν"),
+    RecognitionHistoryItem(2, "2026-01-02", "other.jpg", "v1", "θεοῦ"),
+)
 
 private fun samplePrediction() = Prediction(
     predictions = listOf(

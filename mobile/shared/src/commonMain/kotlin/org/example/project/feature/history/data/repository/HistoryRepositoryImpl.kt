@@ -10,6 +10,7 @@ import org.example.project.feature.history.data.network.HistoryApi
 import org.example.project.feature.history.data.network.models.RecognitionDto
 import org.example.project.feature.camera.data.network.models.mapTo
 import org.example.project.feature.camera.domain.model.Prediction
+import org.example.project.feature.history.domain.model.HistoryMatch
 import org.example.project.feature.history.domain.model.RecognitionDetail
 import org.example.project.feature.history.domain.model.RecognitionHistoryItem
 import org.example.project.feature.history.domain.repository.HistoryRepository
@@ -22,6 +23,10 @@ class HistoryRepositoryImpl(
 
     override suspend fun getHistory(): List<RecognitionHistoryItem> {
         return api.getRecognitions().map { it.toHistoryItem() }
+    }
+
+    override suspend fun searchHistory(query: String): List<RecognitionHistoryItem> {
+        return api.searchRecognitions(query).map { it.toHistoryItem() }
     }
 
     override suspend fun getRecognitionDetail(id: Long): RecognitionDetail {
@@ -60,6 +65,20 @@ class HistoryRepositoryImpl(
             filename = filename,
             modelVersion = modelVersion,
             previewText = words,
+            match = matchedWord?.let { matchAround(it) },
+        )
+    }
+
+    private fun RecognitionDto.matchAround(index: Int): HistoryMatch? {
+        val words = predictions.map { it.text }
+        if (index !in words.indices) return null
+        val start = maxOf(0, index - SNIPPET_WORDS_BEFORE)
+        val before = words.subList(start, index).joinToString(" ")
+        return HistoryMatch(
+            wordIndex = index,
+            before = if (start > 0) "… $before" else before,
+            word = words[index],
+            after = words.subList(index + 1, minOf(words.size, index + 1 + SNIPPET_WORDS_AFTER)).joinToString(" "),
         )
     }
 
@@ -74,3 +93,6 @@ class HistoryRepositoryImpl(
         )
     }
 }
+
+private const val SNIPPET_WORDS_BEFORE = 2
+private const val SNIPPET_WORDS_AFTER = 8
