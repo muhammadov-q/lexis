@@ -4,7 +4,7 @@ The Lexis mobile app is built with **Kotlin Multiplatform** and Compose Multipla
 
 ## Architecture
 
-The mobile app uses **Compose Multiplatform** to share UI and business logic between Android and iOS, with platform-specific implementations where needed.
+The mobile app uses **Compose Multiplatform** to share UI and business logic between Android and iOS, with platform-specific implementations where needed. Why this stack: [ADR 0006](../docs/adr/0006-kotlin-multiplatform-mobile.md).
 
 The code is organized into presentation, domain, and data layers:
 
