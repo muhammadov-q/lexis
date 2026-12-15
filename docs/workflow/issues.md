@@ -1,12 +1,12 @@
 # Issues
 
-All work is a GitHub issue on `muhammadov-q/lexis`, grouped into milestones. Every PR closes one issue ([[workflow/git-workflow]]).
+All work is a GitHub issue on `muhammadov-q/lexis`, grouped into milestones. Every PR closes one issue ([Git workflow](git-workflow.md)).
 
 The issue form (`.github/ISSUE_TEMPLATE/task.yml`) has three parts:
 
 - What: what exists or changes when it's done. For a user story: "As a <user>, I want <goal> so that <benefit>."
 - Why: the problem it solves. One or two sentences.
-- Definition of Done: the acceptance tests first, then the defaults from [[workflow/definition-of-done]].
+- Definition of Done: the acceptance tests first, then the defaults from [Definition of Done](definition-of-done.md).
 
 ## Editing an issue from the terminal
 

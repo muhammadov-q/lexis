@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-24
-- Related: [[architecture/design-system]]
+- Related: [Design system](../architecture/design-system.md)
 
 ## Context
 

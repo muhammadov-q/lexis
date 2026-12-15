@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-10-07
 - Issue: #31
-- Related: [[architecture/database]]
+- Related: [Database](../architecture/database.md)
 
 ## Context
 

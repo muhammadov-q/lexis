@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-29
-- Related: [[adr/0001-web-frontend-stack]]
+- Related: [ADR 1: Web frontend stack](0001-web-frontend-stack.md)
 
 ## Context
 

@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-08
-- Related: [[models/claude-code]], [[models/kraken-eparchos]]
+- Related: [Claude Code reader](../models/claude-code.md), [kraken Eparchos](../models/kraken-eparchos.md)
 
 ## Context
 

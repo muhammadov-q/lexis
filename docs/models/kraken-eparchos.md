@@ -1,6 +1,6 @@
 # kraken Eparchos
 
-The line recognition model behind `KrakenPredictor` in `backend/src/ml/kraken_predictor.py`. The line model of kraken 7.1 finds the lines; this model reads them and gives a position for every character, which places the words ([[ml/README]]). Both are in the release `model-kraken-eparchos-v1` (13 MB and 5 MB), not in git.
+The line recognition model behind `KrakenPredictor` in `backend/src/ml/kraken_predictor.py`. The line model of kraken 7.1 finds the lines; this model reads them and gives a position for every character, which places the words ([Machine learning](../ml/README.md)). Both are in the release `model-kraken-eparchos-v1` (13 MB and 5 MB), not in git.
 
 kraken 7.2 ships a new line model. On the validation pages it found the lines worse for this model (CER 8.0% against 6.9%, nearly all of it on 3 of the 12 pages), so `KrakenPredictor` loads the 7.1 one (`blla_7_1.mlmodel`) instead.
 
@@ -22,7 +22,7 @@ Eparchos has line polygons but no baselines, so each line gets a straight baseli
 - Line shape (#102): the model was trained on the Eparchos lines, which are rectangles with a straight baseline. kraken finds curved lines, so `KrakenPredictor` turns each found line into the rectangle around it with a straight baseline before reading. On the validation pages that took the character error rate from 11.3% to 6.9% and the words merged with a neighbour from 12.4% to 7.0%. The rectangle or the straight baseline alone did not help.
 - Tried and dropped (#102), on the validation pages: splitting a word at the blank gaps in its ink, because the gaps at missed word boundaries (3 px in the middle) are as narrow as the gaps inside words (2 px), so it split several words wrongly for each merge it fixed. Trimming a box to its main band of ink rows gained 1.8 points of box F1, but almost all of it on two pages.
 
-The training script is not in the repo yet. The word benchmark is: [[ml/benchmark]].
+The training script is not in the repo yet. The word benchmark is: [Word benchmark](../ml/benchmark.md).
 
 ## Results
 
@@ -35,7 +35,7 @@ Reading lines, with the line polygons from the ground truth:
 | PP-OCRv6 small, not fine-tuned | 36.5% | 90.3% |
 | kraken Eparchos                | 8.1%  | 34.5% |
 
-The word benchmark ([[ml/benchmark]]) on the same 24 test pages, end to end through `KrakenPredictor` and with the true lines, run with kraken 7.2. The range is the 95% interval over pages. A page takes about 8 seconds on a laptop CPU.
+The word benchmark ([Word benchmark](../ml/benchmark.md)) on the same 24 test pages, end to end through `KrakenPredictor` and with the true lines, run with kraken 7.2. The range is the 95% interval over pages. A page takes about 8 seconds on a laptop CPU.
 
 | Test pages                      | kraken finds the lines | True lines           |
 | ------------------------------- | ---------------------- | -------------------- |
@@ -62,7 +62,7 @@ For comparison, Tsochatzidis et al. (2021) report 4.16% CER on Eparchos with the
 
 When the reader corrects a misread line (#79), the same model lines the new text up with the line on the page (forced alignment, `KrakenAligner` in `backend/src/ml/aligner.py`), so every word gets a box again. The line's box is the one around the words read on it, since that is all a saved result keeps.
 
-Measured with `--align` ([[ml/benchmark]]) on the 24 test pages, as if every true line were corrected to its true text. Reading with the true lines is the column above, for comparison.
+Measured with `--align` ([Word benchmark](../ml/benchmark.md)) on the 24 test pages, as if every true line were corrected to its true text. Reading with the true lines is the column above, for comparison.
 
 | Test pages                    | Forced alignment     | Even split by word length | Reading, true lines |
 | ----------------------------- | -------------------- | ------------------------- | ------------------- |

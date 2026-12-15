@@ -1,6 +1,6 @@
 # Claude Code reader
 
-The model behind `ClaudeCodePredictor` in `backend/src/ml/claude_code_predictor.py`, offered as `claude-code`. kraken ([[models/kraken-eparchos]]) finds the lines and the word boxes. Claude Opus 5.5, run through the Claude Code command line at medium effort, gets the page with those line boxes and writes the words of each line, each with a dictionary form, a translation and a short definition, plus an English translation of each line. Why it runs this way: [[adr/0005-claude-code-reader]].
+The model behind `ClaudeCodePredictor` in `backend/src/ml/claude_code_predictor.py`, offered as `claude-code`. kraken ([kraken Eparchos](kraken-eparchos.md)) finds the lines and the word boxes. Claude Opus 5.5, run through the Claude Code command line at medium effort, gets the page with those line boxes and writes the words of each line, each with a dictionary form, a translation and a short definition, plus an English translation of each line. Why it runs this way: [ADR 5: Claude Code as an optional reader](../adr/0005-claude-code-reader.md).
 
 ## Data
 
@@ -17,7 +17,7 @@ None. The prompt is `page_prompt` in the predictor. These choices were made on t
 
 ## Results
 
-The word benchmark ([[ml/benchmark]]) on the 24 test pages. Both read the uploaded page end to end with the lines kraken finds, straightened as in #102. The range is the 95% interval over pages.
+The word benchmark ([Word benchmark](../ml/benchmark.md)) on the 24 test pages. Both read the uploaded page end to end with the lines kraken finds, straightened as in #102. The range is the 95% interval over pages.
 
 | Test pages                      | kraken Eparchos      | Claude Code reader   |
 | ------------------------------- | -------------------- | -------------------- |
@@ -33,7 +33,7 @@ Claude merges fewer words and puts the spaces in the right places more often, be
 
 ### Line translations
 
-`python -m ml.benchmark.judge` on the same run: Claude Opus judged each line translation against the true Greek text of that line ([[ml/benchmark]]).
+`python -m ml.benchmark.judge` on the same run: Claude Opus judged each line translation against the true Greek text of that line ([Word benchmark](../ml/benchmark.md)).
 
 | Test pages, 433 lines | Lines | Share |
 | --------------------- | ----- | ----- |

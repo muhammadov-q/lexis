@@ -1,6 +1,6 @@
 # Frontend
 
-The web app in `frontend/`. Setup and scripts are in `frontend/README.md`; why this stack is in [[adr/0001-web-frontend-stack]].
+The web app in `frontend/`. Setup and scripts are in [frontend/README.md](../../frontend/README.md); why this stack is in [ADR 1: Web frontend stack](../adr/0001-web-frontend-stack.md).
 
 ## Request path
 
@@ -41,7 +41,7 @@ sequenceDiagram
 ## Signing in
 
 - Signing in is optional. Guests can read pages, but nothing is saved.
-- `/sign-in` and `/sign-up` post to the backend, which sets the `lexis_session` cookie. The rules are in [[architecture/authentication]].
+- `/sign-in` and `/sign-up` post to the backend, which sets the `lexis_session` cookie. The rules are in [Authentication](authentication.md).
 - `frontend/src/proxy.ts` sends signed-in visitors away from `/sign-in` and `/sign-up`. It only checks that the cookie is there; the backend checks the session.
 - `useCurrentUser` in `frontend/src/hooks/use-auth.ts` treats a 401 from `/auth/me` as a guest, and the sidebar offers Sign in.
 - `useRecognize` in `frontend/src/hooks/use-recognitions.ts` sends a signed-in user's page to `POST /recognitions`, which saves it to the history, and a guest's page to `POST /predict`, which saves nothing. If the session ended in between, it reads the page as a guest.
@@ -69,7 +69,7 @@ Every page uses the same parts for these, so they look and read the same everywh
 
 ## Styling
 
-Tokens live in `frontend/src/app/globals.css`, and components use tokens, never raw colours. The rules are in [[architecture/design-system]].
+Tokens live in `frontend/src/app/globals.css`, and components use tokens, never raw colours. The rules are in [Design system](design-system.md).
 
 ## Gotcha
 

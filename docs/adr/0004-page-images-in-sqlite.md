@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-10-15
 - Issue: #46
-- Related: [[architecture/database]], [[adr/0003-sqlite-database]]
+- Related: [Database](../architecture/database.md), [ADR 3: SQLite database](0003-sqlite-database.md)
 
 ## Context
 

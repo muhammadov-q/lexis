@@ -1,6 +1,6 @@
 # Design system
 
-The look of the web app: dark by default with a matching light mode, flat panels and one lime accent. Why: [[adr/0002-control-room-design-system]]. The tokens are in `frontend/src/app/globals.css`.
+The look of the web app: dark by default with a matching light mode, flat panels and one lime accent. Why: [ADR 2: Control-room design system](../adr/0002-control-room-design-system.md). The tokens are in `frontend/src/app/globals.css`.
 
 ## Colour
 

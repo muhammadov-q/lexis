@@ -3,7 +3,7 @@ This model is a k-NN (6-NN) from the scikit-learn library. It have been train on
 
 It contain a preprocessing pipeline to extract the digit position and features and then compare them with the MNIST augmented dataset.
 
-You can found detailed information on the exploration notebook [./backend/src/ml/notebooks/KNN-exploration.ipynb](./backend/src/ml/notebooks/KNN-exploration.ipynb).
+You can found detailed information on the exploration notebook [KNN-exploration.ipynb](../../backend/src/ml/notebooks/KNN-exploration.ipynb).
 
 ## Data
 The k-NN model is train on the [MNIST dataset from scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html#sklearn.datasets.load_digits). The dataset have been splitted with 33% keeped for the test and then augmented with distortion and rotations.

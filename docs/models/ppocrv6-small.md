@@ -1,6 +1,6 @@
 # PP-OCRv6 small
 
-The base model behind `KrakenBasePredictor` in `backend/src/ml/kraken_predictor.py`, offered as `kraken-base` so a page can be read with and without fine-tuning. kraken's default model finds the lines and this model reads them, like [[models/kraken-eparchos]]. The weights (13 MB) are on [Zenodo 21788405](https://zenodo.org/records/21788405), Apache-2.0, not in git.
+The base model behind `KrakenBasePredictor` in `backend/src/ml/kraken_predictor.py`, offered as `kraken-base` so a page can be read with and without fine-tuning. kraken's default model finds the lines and this model reads them, like [kraken Eparchos](kraken-eparchos.md). The weights (13 MB) are on [Zenodo 21788405](https://zenodo.org/records/21788405), Apache-2.0, not in git.
 
 ## Data
 
@@ -12,7 +12,7 @@ None. These are the published weights, unchanged.
 
 ## Results
 
-The 24 Eparchos test pages, with the line polygons from the ground truth. Same split and metrics as [[models/kraken-eparchos]].
+The 24 Eparchos test pages, with the line polygons from the ground truth. Same split and metrics as [kraken Eparchos](kraken-eparchos.md).
 
 | Model                          | CER   | WER   |
 | ------------------------------ | ----- | ----- |
