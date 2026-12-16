@@ -46,4 +46,4 @@ sequenceDiagram
     Router-->>Client: 200 user
 ```
 
-The tables are in [[architecture/database]]. How the web app signs in and guards its pages is in [[architecture/frontend]].
+The tables are in [Database](database.md). How the web app signs in and guards its pages is in [Frontend](frontend.md).

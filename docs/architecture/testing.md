@@ -1,15 +1,15 @@
 # Testing
 
-Tests are written with the code, in the same PR ([[workflow/definition-of-done]]).
+Tests are written with the code, in the same PR ([Definition of Done](../workflow/definition-of-done.md)).
 
 | What                          | Tool                           | Where                                                | How it runs                                                  |
 | ----------------------------- | ------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------ |
 | Frontend units and components | Vitest, Testing Library        | next to the code, `*.test.ts(x)`                     | `frontend/check.sh`, so on pre-push and in CI                |
-| Frontend types vs the backend | generated types, `tsc`         | [[architecture/api-contract]]                        | `frontend/check.sh`                                          |
+| Frontend types vs the backend | generated types, `tsc`         | [API contract](api-contract.md)                      | `frontend/check.sh`                                          |
 | Backend units and endpoints   | pytest                         | `backend/src/app/tests/` and `backend/src/ml/tests/` | `backend/check.sh`, so on pre-push and in CI                 |
 | Backend types                 | mypy, strict                   | settings in `backend/pyproject.toml`                 | `backend/check.sh`                                           |
 | Backend API                   | Bruno                          | `backend/bruno/`                                     | `backend/check.sh`, against a throwaway database             |
-| Mobile shared code            | kotlin.test, Ktor `MockEngine` | `mobile/shared/src/commonTest/`                      | `mobile/check.sh`, on Android and iOS, on pre-push and in CI |
+| Mobile shared code            | kotlin.test, Ktor `MockEngine` | `mobile/shared/src/commonTest/`                      | `mobile/check.sh`, on pre-push and in CI; iOS only on a Mac  |
 | End to end                    | Playwright                     | `frontend/e2e/`                                      | `npm run e2e` in `frontend/`, backend on port 8000           |
 
 ## Backend conventions

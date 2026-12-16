@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Lint the docs vault: line-number citations, broken [[wikilinks]] and cited
-source files that no longer exist. Exits non-zero on any hit."""
+"""Lint the docs: line-number citations, broken links, [[wikilinks]] (GitHub
+doesn't render them) and cited source files that no longer exist. Exits
+non-zero on any hit."""
 
 import re
 import subprocess
@@ -13,7 +14,7 @@ REPO = VAULT.parent
 # The source extension keeps prose like "10:00" and mermaid `A:::cls` out.
 LINE_REF = re.compile(r"`[^`]*\.(?:py|ts|tsx|js|jsx|sh|sql|yml|yaml):\d+(?:-\d+)?[^`]*`")
 WIKILINK = re.compile(r"\[\[(.+?)\]\]")
-# Obsidian doesn't render wikilinks inside inline code, so neither do we.
+LINK = re.compile(r"\]\(([^)\s]+)\)")
 CODE_SPAN = re.compile(r"`[^`]*`")
 
 INLINE_CODE = re.compile(r"`([^`\n]+)`")
@@ -34,27 +35,25 @@ def check_line_refs(files: list[Path]) -> list[str]:
     return hits
 
 
-def check_wikilinks(files: list[Path]) -> list[str]:
-    known = {p.resolve() for p in files}
-    stems = {p.stem for p in known}
+def check_links(files: list[Path]) -> list[str]:
     hits = []
     for path in files:
         rel = path.relative_to(VAULT)
+        fenced = False
         for n, line in enumerate(path.read_text().splitlines(), 1):
-            for m in WIKILINK.finditer(CODE_SPAN.sub("", line)):
-                # Drop table-escaping backslashes, or `[[a/b\|Label]]` resolves to `a/b\`.
-                target = m.group(1).replace("\\", "")
-                base = target.split("|")[0].split("#")[0].strip()
-                if not base:
+            if line.lstrip().startswith("```"):
+                fenced = not fenced
+            if fenced:
+                continue
+            prose = CODE_SPAN.sub("", line)
+            for m in WIKILINK.finditer(prose):
+                hits.append(f"{rel}:{n}: wikilink [[{m.group(1)}]], use a Markdown link")
+            for m in LINK.finditer(prose):
+                target = m.group(1).split("#")[0]
+                if not target or "://" in target or target.startswith("mailto:"):
                     continue
-                relative = (path.parent / base).with_suffix(".md")
-                if relative.resolve() in known:
-                    continue
-                if (VAULT / base).with_suffix(".md") in known:
-                    continue
-                if base in stems:
-                    continue
-                hits.append(f"{rel}:{n}: broken wikilink [[{base}]]")
+                if not (path.parent / target).exists():
+                    hits.append(f"{rel}:{n}: broken link ({m.group(1)})")
     return hits
 
 
@@ -91,7 +90,7 @@ def check_source_paths(files: list[Path]) -> list[str]:
 
 def main() -> int:
     files = docs()
-    problems = check_line_refs(files) + check_wikilinks(files) + check_source_paths(files)
+    problems = check_line_refs(files) + check_links(files) + check_source_paths(files)
     if not problems:
         print(f"docs: {len(files)} notes clean")
         return 0

@@ -1,6 +1,6 @@
 # Word benchmark
 
-`python -m ml.benchmark` (`backend/src/ml/benchmark/`) measures how well a model finds and reads the words of a page. It compares the model's words with the words the Eparchos authors marked by hand, on the fixed split of [[models/kraken-eparchos]]. The results are in the model cards.
+`python -m ml.benchmark` (`backend/src/ml/benchmark/`) measures how well a model finds and reads the words of a page. It compares the model's words with the words the Eparchos authors marked by hand, on the fixed split of [kraken Eparchos](../models/kraken-eparchos.md). The results are in the model cards.
 
 ## Run it
 

@@ -8,8 +8,8 @@ flowchart LR
     PR --> Review["CI and one review"] --> Develop["develop"] -->|"when the team agrees"| Main["main<br/>release"]
 ```
 
-| Note                            | What it covers                               |
-| ------------------------------- | -------------------------------------------- |
-| [[workflow/issues]]             | Writing issues and user stories.             |
-| [[workflow/git-workflow]]       | Branches, commits, pull requests, hooks, CI. |
-| [[workflow/definition-of-done]] | What done means for every story.             |
+| Note                                        | What it covers                               |
+| ------------------------------------------- | -------------------------------------------- |
+| [Issues](issues.md)                         | Writing issues and user stories.             |
+| [Git workflow](git-workflow.md)             | Branches, commits, pull requests, hooks, CI. |
+| [Definition of Done](definition-of-done.md) | What done means for every story.             |

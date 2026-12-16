@@ -2,16 +2,16 @@
 
 How Lexis is built today. Start with the overview.
 
-| Note                             | What it covers                                             |
-| -------------------------------- | ---------------------------------------------------------- |
-| [[architecture/overview]]        | The stack and how the parts connect.                       |
-| [[architecture/frontend]]        | The web app: request path, code layout, loaders.           |
-| `mobile/README.md`               | The mobile app: running it, code layout, conventions.      |
-| [[architecture/api-contract]]    | Backend endpoints and how the frontend types stay in sync. |
-| [[architecture/database]]        | Tables, where the database code lives, migrations.         |
-| [[architecture/authentication]]  | Sign up, sign in, sessions and the cookie.                 |
-| [[architecture/design-patterns]] | Patterns in the code, with a class diagram.                |
-| [[architecture/design-system]]   | Colours, type and surfaces for the UI.                     |
-| [[architecture/testing]]         | What we test, with which tool, and how to run it.          |
+| Note                                       | What it covers                                             |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| [System overview](overview.md)             | The stack and how the parts connect.                       |
+| [Frontend](frontend.md)                    | The web app: request path, code layout, loaders.           |
+| [mobile/README.md](../../mobile/README.md) | The mobile app: running it, code layout, conventions.      |
+| [API contract](api-contract.md)            | Backend endpoints and how the frontend types stay in sync. |
+| [Database](database.md)                    | Tables, where the database code lives, migrations.         |
+| [Authentication](authentication.md)        | Sign up, sign in, sessions and the cookie.                 |
+| [Design patterns](design-patterns.md)      | Patterns in the code, with a class diagram.                |
+| [Design system](design-system.md)          | Colours, type and surfaces for the UI.                     |
+| [Testing](testing.md)                      | What we test, with which tool, and how to run it.          |
 
-The decisions behind these are in [[adr/README|the ADRs]].
+The decisions behind these are in [the ADRs](../adr/README.md).

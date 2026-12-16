@@ -2,7 +2,7 @@
 
 The backend's OpenAPI schema is the contract between the apps. FastAPI generates it, and the frontend generates its types from it. With the backend running, Swagger UI is at http://localhost:8000/docs.
 
-`backend/README.md` lists the endpoints and their error codes. Swagger and the Bruno tests in `backend/bruno/` show each request and response in full.
+[backend/README.md](../../backend/README.md) lists the endpoints and their error codes. Swagger and the Bruno tests in `backend/bruno/` show each request and response in full.
 
 ## Keeping the frontend in sync
 

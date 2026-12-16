@@ -1,6 +1,6 @@
 # Git workflow
 
-`develop` is where work comes together. `main` only gets releases: when the whole team agrees `develop` is in good shape, it's merged into `main`. Work starts from an issue ([[workflow/issues]]) and ends at the [[workflow/definition-of-done]].
+`develop` is where work comes together. `main` only gets releases: when the whole team agrees `develop` is in good shape, it's merged into `main`. Work starts from an issue ([Issues](issues.md)) and ends at the [Definition of Done](definition-of-done.md).
 
 ## Branches and commits
 

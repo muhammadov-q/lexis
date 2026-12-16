@@ -1,6 +1,6 @@
 # Model cards
 
-One card per model we use, named after the model: [[models/KNN]], [[models/kraken-eparchos]], [[models/ppocrv6-small]] and [[models/claude-code]].
+One card per model we use, named after the model: [KNN](KNN.md), [kraken Eparchos](kraken-eparchos.md), [PP-OCRv6 small](ppocrv6-small.md) and [Claude Code reader](claude-code.md).
 
 ## Template
 
