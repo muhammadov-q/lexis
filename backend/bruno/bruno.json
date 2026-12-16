@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Lexis",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

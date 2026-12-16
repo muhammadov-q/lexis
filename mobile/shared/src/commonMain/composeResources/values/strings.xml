@@ -1,0 +1,219 @@
+<resources>
+    <!-- Navigation / screen titles -->
+    <string name="nav_camera">Camera</string>
+    <string name="nav_documents">History</string>
+    <string name="nav_source">Source</string>
+    <string name="nav_vocabulary">Vocabulary</string>
+
+    <!-- Authentication -->
+    <string name="auth_branding">Lexis</string>
+    <string name="auth_sign_in_title">Sign in</string>
+    <string name="auth_sign_in_subtitle">Use the email and password you signed up with.</string>
+    <string name="auth_create_title">Create an account</string>
+    <string name="auth_create_subtitle">Creating an account is optional. Fields marked * are required.</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_password_show">Show</string>
+    <string name="auth_password_hide">Hide</string>
+    <string name="auth_first_name_label">First name (optional)</string>
+    <string name="auth_last_name_label">Last name (optional)</string>
+    <string name="auth_action_sign_in">Sign in</string>
+    <string name="auth_action_create_account">Create account</string>
+    <string name="auth_action_signing_in">Signing in…</string>
+    <string name="auth_action_creating_account">Creating account…</string>
+    <string name="auth_action_sign_out">Sign out</string>
+    <string name="auth_action_continue_as_guest">Continue as guest</string>
+    <string name="auth_no_account_create">Don&apos;t have an account? Create one.</string>
+    <string name="auth_have_account_sign_in">Already have an account? Sign in.</string>
+    <string name="auth_error_validation">Check your input and try again.</string>
+    <string name="auth_error_password_min_length">Password must be at least 8 characters.</string>
+    <string name="auth_error_unauthorized">Wrong email or password.</string>
+    <string name="auth_error_conflict">An account with this email already exists. Sign in instead.</string>
+    <string name="auth_error_network">Could not reach the server. Check your network and try again.</string>
+    <string name="auth_error_unknown">Authentication failed. Please try again.</string>
+
+    <!-- History access -->
+    <string name="search_clear">Clear</string>
+    <string name="search_clear_search">Clear search</string>
+    <string name="history_header_title">History</string>
+    <string name="history_header_subtitle">Pages you read before, newest first.</string>
+    <string name="history_guest_title">Recognition history</string>
+    <string name="history_guest_message">Sign in to access your recognition history and save your previous results.</string>
+    <string name="history_sign_in">Sign in</string>
+    <string name="history_create_account">Create account</string>
+    <string name="history_count_result">%1$d result</string>
+    <string name="history_count_results">%1$d results</string>
+    <string name="history_count_found_result">%1$d of %2$d result</string>
+    <string name="history_count_found_results">%1$d of %2$d results</string>
+    <string name="history_search_label">Search your history</string>
+    <string name="history_search_placeholder">File name, word or translation</string>
+    <string name="history_no_matches_title">No results match “%1$s”</string>
+    <string name="history_no_matches_message">Search looks at the file name, the words read and their translations.</string>
+    <string name="history_search_error_title">Could not search your history</string>
+    <string name="history_error_search">Could not search your history. Please try again.</string>
+    <string name="history_read_on">Read on %1$s</string>
+    <string name="history_empty_title">No results yet</string>
+    <string name="history_action_read_page">Read a page</string>
+    <string name="history_retry">Retry</string>
+    <string name="navigation_back">Back</string>
+    <string name="theme_switch">Switch theme</string>
+    <string name="history_error_title">Could not load your history</string>
+    <string name="history_empty_message">Read a page and its result is saved here.</string>
+    <string name="history_error_unauthorized">Sign in to load your recognition history.</string>
+    <string name="history_error_not_found">Saved recognition was not found.</string>
+    <string name="history_error_general">Could not load recognition history. Please try again.</string>
+    <string name="history_untitled_page">Untitled page</string>
+    <string name="history_no_words">No words</string>
+    <string name="history_detail_read_on">Read on %1$s</string>
+    <string name="history_detail_image_unavailable">This image cannot be displayed on this device.</string>
+
+    <!-- Account -->
+    <!-- Camera screen -->
+    <string name="camera_title">Read historical manuscripts</string>
+    <string name="camera_subtitle">Photograph a page and Lexis recognizes words and helps you read the transcription with translations.</string>
+    <string name="camera_empty_hint">Lay the page flat in good light.\nJPG, PNG or TIFF</string>
+    <string name="model_recognition_title">Recognition model</string>
+    <string name="model_select">Select model</string>
+    <string name="model_select_description">Select recognition model</string>
+    <string name="available_models">Available models</string>
+    <string name="model_default_fallback">Could not load models. Recognition will use the default model.</string>
+    <string name="model_reload">Reload</string>
+    <string name="captured_photo_description">Uploaded photo with predictions</string>
+
+    <!-- Actions -->
+    <string name="action_take_photo">Take a photo</string>
+    <string name="action_choose_photo">Choose from photos</string>
+    <string name="action_take_new_photo">Take a new photo</string>
+    <string name="action_choose_another_photo">Choose another photo from photos</string>
+    <string name="action_try_another_image">Try another image</string>
+    <string name="action_retry">Retry</string>
+
+    <!-- Crop, with the web app's words -->
+    <string name="action_crop">Crop</string>
+    <string name="crop_title">Crop image</string>
+    <string name="crop_hint">Drag the rectangle or its edges to select the area you want to recognize.</string>
+    <string name="crop_photo_description">Photo to crop</string>
+    <string name="crop_apply">Apply crop</string>
+    <string name="crop_applying">Cropping…</string>
+    <string name="crop_cancel">Cancel</string>
+    <string name="crop_error">Could not crop the image. Try again.</string>
+
+    <!-- Upload errors -->
+    <string name="error_service_offline_title">Recognition service offline</string>
+    <string name="error_service_offline_message">The recognition service is currently unavailable. Please try again later.</string>
+    <string name="error_image_too_large_title">Image too large</string>
+    <string name="error_image_too_large_message">The selected image exceeds the maximum allowed size. Please choose a smaller image.</string>
+    <string name="error_image_rejected_title">Image rejected</string>
+    <string name="error_image_rejected_message">The selected image was rejected by the recognition service. Please choose a different image.</string>
+    <string name="error_validation_title">Image or model rejected</string>
+    <string name="error_validation_message">The service could not accept this image or model. Reload the model list or choose another image.</string>
+    <string name="error_recognition_failed_title">Recognition failed</string>
+    <string name="error_recognition_failed_message">An error occurred during the recognition process. Please try again.</string>
+
+    <!-- Photo capture errors -->
+    <string name="error_photo_unavailable_title">Photo unavailable</string>
+    <string name="error_camera_open">Could not open the camera.</string>
+    <string name="error_gallery_open">Could not open the photo library.</string>
+    <string name="error_photo_no_data">The photo contained no image data.</string>
+    <string name="error_photo_select">Could not select a photo. Please choose a different image.</string>
+    <string name="transcript_title">Transcript</string>
+    <string name="transcript_count">%1$s on %2$s</string>
+    <string name="transcript_view_original">Original</string>
+    <string name="transcript_view_translation">With translation</string>
+    <string name="transcript_empty">The model found no words on this page.</string>
+    <string name="transcript_count_corrected">%1$s on %2$s, %3$d corrected by you</string>
+    <string name="line_correct">Correct line %1$d</string>
+    <string name="line_label">Line %1$d</string>
+    <string name="line_save">Save line</string>
+    <string name="line_saving">Saving…</string>
+    <string name="line_cancel">Cancel</string>
+    <string name="line_error_network">Could not reach the server. Check your connection and try again.</string>
+    <string name="line_error_unknown">Could not save the line. Try again.</string>
+    <string name="word_text">Text</string>
+    <string name="word_corrected_by_you">Corrected by you</string>
+    <string name="machine_output">Machine output</string>
+    <string name="word_title">Word</string>
+    <string name="word_pick_title">Pick a word</string>
+    <string name="word_pick_message">Tap a word in the transcript or a box on the page.</string>
+    <string name="word_loupe_description">Close-up of %1$s on the page</string>
+    <string name="word_position">Line %1$d, word %2$d</string>
+    <string name="word_previous">Previous word</string>
+    <string name="word_next">Next word</string>
+    <string name="word_translation">Translation</string>
+    <string name="word_dictionary_form">Dictionary form</string>
+    <string name="word_definition">Definition</string>
+    <string name="word_confidence">Confidence</string>
+    <string name="word_not_confirmed">Not confirmed. kraken read this word differently, so check it on the page.</string>
+    <string name="word_no_translation_title">No translation yet</string>
+    <string name="word_no_translation_message">The model has no translation for this word.</string>
+    <string name="word_no_translation_message_with_confidence">The model read this word with %1$s confidence but has no translation for it.</string>
+    <string name="result_no_words_title">No words found</string>
+    <string name="result_no_words_message">Try a closer photo with dark ink on plain paper.</string>
+    <string name="result_read_by">Read by</string>
+    <string name="result_read_in">in %1$s</string>
+    <string name="result_placeholder">Placeholder output. This model returns the same words for every page.</string>
+    <string name="result_saved">Saved to your history.</string>
+    <string name="result_open_it">Open it</string>
+    <string name="result_not_saved">This result is not saved.</string>
+    <string name="result_sign_in">Sign in</string>
+    <string name="result_sign_in_suffix">to save future results to your history.</string>
+    <plurals name="transcript_words">
+        <item quantity="one">%1$d word</item>
+        <item quantity="other">%1$d words</item>
+    </plurals>
+    <plurals name="transcript_lines">
+        <item quantity="one">%1$d line</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
+    <string name="reading_page">Reading the page</string>
+    <string name="reading_elapsed">%1$s elapsed</string>
+    <string name="reading_cancel">Cancel</string>
+    <string name="action_read_page">Read the page</string>
+
+    <!-- Vocabulary -->
+    <string name="vocabulary_header_title">Vocabulary</string>
+    <string name="vocabulary_header_subtitle">Words you saved from your pages, newest first.</string>
+    <string name="vocabulary_guest_title">Your vocabulary</string>
+    <string name="vocabulary_guest_message">Sign in to keep a vocabulary of the words you read, with your own notes.</string>
+    <string name="vocabulary_count_word">%1$d word</string>
+    <string name="vocabulary_count_words">%1$d words</string>
+    <string name="vocabulary_count_found_word">%1$d of %2$d word</string>
+    <string name="vocabulary_count_found_words">%1$d of %2$d words</string>
+    <string name="vocabulary_search_label">Search your words</string>
+    <string name="vocabulary_search_placeholder">Word, translation or note</string>
+    <string name="vocabulary_no_matches_title">No words match “%1$s”</string>
+    <string name="vocabulary_no_matches_message">Search looks at the word, its translation, its dictionary form and your note.</string>
+    <string name="vocabulary_search_error_title">Could not search your vocabulary</string>
+    <string name="vocabulary_machine_translations">Machine translations</string>
+    <string name="vocabulary_no_translation">No translation</string>
+    <string name="vocabulary_empty_title">No words yet</string>
+    <string name="vocabulary_empty_message">Save words from the pages you read.</string>
+    <string name="vocabulary_open_history">Open history</string>
+    <string name="vocabulary_source">%1$s, line %2$d</string>
+    <string name="vocabulary_added_on">Added on %1$s</string>
+    <string name="vocabulary_meaning">Meaning</string>
+    <string name="vocabulary_note_label">Note</string>
+    <string name="vocabulary_note_placeholder">Add a note</string>
+    <string name="vocabulary_save_word">Save word</string>
+    <string name="vocabulary_save_note">Save note</string>
+    <string name="vocabulary_saving">Saving…</string>
+    <string name="vocabulary_saved">Saved</string>
+    <string name="vocabulary_in_vocabulary">In vocabulary</string>
+    <string name="vocabulary_remove_word">Remove word</string>
+    <string name="vocabulary_remove_title">Remove %1$s?</string>
+    <string name="vocabulary_remove_note_deleted">Your note is deleted too.</string>
+    <string name="vocabulary_remove">Remove</string>
+    <string name="vocabulary_removing">Removing…</string>
+    <string name="vocabulary_cancel">Cancel</string>
+    <string name="vocabulary_error_title">Could not load your vocabulary</string>
+    <string name="vocabulary_error_word_title">Could not open this word</string>
+    <string name="vocabulary_error_load">Could not load your vocabulary. Please try again.</string>
+    <string name="vocabulary_error_search">Could not search your vocabulary. Please try again.</string>
+    <string name="vocabulary_error_load_word">Could not load this word. Please try again.</string>
+    <string name="vocabulary_error_add">Could not add this word.</string>
+    <string name="vocabulary_error_save_note">Could not save your note.</string>
+    <string name="vocabulary_error_remove">Could not remove this word.</string>
+    <string name="vocabulary_error_not_found">This word is not in your vocabulary.</string>
+    <string name="vocabulary_error_unauthorized">Sign in to keep a vocabulary.</string>
+    <string name="vocabulary_error_network">Could not reach the server. Check your network and try again.</string>
+</resources>
