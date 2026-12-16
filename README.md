@@ -86,4 +86,8 @@ For the Android and iOS app, see the [Mobile README](mobile/README.md). It uses 
 | Development Workflow | [Workflow Documentation](docs/workflow/README.md) |
 | All Documentation | [Docs Overview](docs/README.md) |
 
+## Team
+
+Team 4: BoleYi, Andriana, Kobiljon, Priyanka and Tom.
+
 Built for the Advanced Software Engineering MSc course at the University of Fribourg.
