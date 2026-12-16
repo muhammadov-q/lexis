@@ -1,15 +1,22 @@
 # KNN
-This model is a k-NN (6-NN) from the scikit-learn library. It have been train on an augmented dataset coming from scikit-learn to. It achieve an acceptable accuracy of around 97%.
 
-It contain a preprocessing pipeline to extract the digit position and features and then compare them with the MNIST augmented dataset.
+The model behind `KnnPredictor` in `backend/src/ml/knn_predictor.py`. It reads handwritten digits, not manuscript text. It was our first real model, from before we moved to Greek manuscripts.
 
-You can found detailed information on the exploration notebook [KNN-exploration.ipynb](../../backend/src/ml/notebooks/KNN-exploration.ipynb).
+OpenCV finds the shapes on the picture that may be digits and turns each one into a 28x28 image, like the MNIST digits. A k-nearest-neighbours classifier then names it.
 
 ## Data
-The k-NN model is train on the [MNIST dataset from scikit-learn](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html#sklearn.datasets.load_digits). The dataset have been splitted with 33% keeped for the test and then augmented with distortion and rotations.
+
+[MNIST](https://www.openml.org/d/554) (70,000 handwritten digits), loaded with `fetch_openml`. 33% is kept for the test. The rest is the training set, plus one distorted copy of each image (rotation, scaling, shear, shift and elastic distortion).
+
+## Training
+
+`backend/src/ml/train_knn.py`: scikit-learn's `KNeighborsClassifier` with 6 neighbours weighted by distance, on normalized pixels. The choices behind it are in the notebook [KNN-exploration.ipynb](../../backend/src/ml/notebooks/KNN-exploration.ipynb).
 
 ## Results
-The accuracy is around 97%.
+
+97.7% accuracy on the 23,100 test digits, as single MNIST images. Finding the digits on a photo is not measured.
 
 ## Limits
-It will fail to recognize a proper digit if the background is not uniforme or some artifact exist on the picture.
+
+- It misreads digits when the background is uneven or there is something else on the picture.
+- It always answers with a digit, also for letters and stains.

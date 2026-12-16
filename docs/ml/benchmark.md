@@ -47,32 +47,49 @@ uv run python -m ml.benchmark.judge --results results.json --data /path/to/eparc
 This is a light check, not a benchmark. The judge is the same model that wrote the translations, so it can share their mistakes, and nobody who reads Greek has checked its verdicts. The translation is judged against the true text, so a line the reader misread counts against the translation too.
 
 
+## Damaged pages
 
-## Models Benchmark
-### What hurt the line recognition
-<img width="1690" height="578" alt="image" src="https://github.com/user-attachments/assets/9dc31ce0-80a9-49b0-aff5-d24c342ea548" />
+The notebook `backend/src/ml/notebooks/benchmarking.ipynb` tests the models on pages altered to look like bad photos, at four levels: original, light, moderate and heavy. Each level is a stronger random mix of tilt, blur, uneven lighting, noise and JPEG compression; heavy adds page curl, folds, perspective and low resolution. The damage is synthetic. Real phone photos are not measured.
 
-We apply transformation to the original images one by one to measure what causes problems to the kraken line segmenter. It appear that the most impacting transformation is the tilt of the image. When the angle is more than ~7°, the model stop recognizing anything. The blur and motion blur are the to next that impact the most the model, but in real case people ll try to not move or redo the picture if it is two blurry even for them to read. 
+kraken and kraken-base ran on 20 of the 24 test pages, claude-code on 8, since it takes long and uses up the plan. The models are compared on the 8 pages they all read. The notebook has its own scoring code, so its numbers differ a little from the tables in the model cards.
 
-So the real impacting things, is the tilt, 7° is not a lot. 
-<img width="330" height="120" alt="image" src="https://github.com/user-attachments/assets/c0add141-be59-4b5b-8aad-ef65bd4452a5" />
-_7 degree angle: https://grinebiter.com/angles/7-degree-angle.html_
+### The models compared
 
-### Short model difference explanation
-All three use the same first step, Kraken's line finder (segmenter). They differ in who
-reads the text and where the word boxes come from.
+Character error rate on those 8 pages, with the lines kraken finds. Lower is better.
 
-- **kraken**: Kraken finds the lines, then our trained reader (`kraken_eparchos`,
-  trained on Eparchos manuscripts) reads each line as a straight rectangle. Words are cut
-  at the spaces of its reading and each box is shrunk to the ink.
-- **kraken-base**: exactly the same pipeline, but with the reader *before* training
-  (`ppocrv6_small`). The difference with kraken is the gain from our training.
-- **claude-code**: Kraken does everything first, then Claude (Opus 5.5) rereads the whole
-  page with Kraken's line boxes and returns the text (plus translations). A word Claude
-  reads like Kraken keeps Kraken's box; a different word gets an estimated box cut from
-  the line by letter count.
+| Model                                | Original | Light | Moderate | Heavy |
+| ------------------------------------ | -------- | ----- | -------- | ----- |
+| kraken-base (not fine-tuned)         | 37.1%    | 37.3% | 74.6%    | 101%  |
+| kraken                               | 8.3%     | 8.3%  | 63.2%    | 101%  |
+| claude-code                          | 13.8%    | 14.3% | 60.3%    | 101%  |
+| kraken, page straightened (notebook) | 6.8%     | 7.2%  | 38.1%    | 94.7% |
 
-### What performance for models
-<img width="1710" height="378" alt="image" src="https://github.com/user-attachments/assets/84d9b1bc-b52f-417a-b20b-94d30a5a6c33" />
+- Fine-tuning makes 4.5 times fewer errors on clean pages.
+- claude-code gets more letters wrong than kraken on clean pages (2.2 to 9.5 points more, 95% interval). On moderate damage there is no clear difference.
+- At the heavy level kraken finds almost no lines, so no model can read the page. The rate can pass 100% because extra letters count as errors too.
+- With 8 pages the intervals at the moderate level are wide, for example 13% to 65% for the straightened page.
 
-Each model perform equally, except the kraken-base model underperform compare to others. Image with no modification and with light modification are close to the same challenge for the models, where medium transformation  more challenging. On heavy modification, all models stop performing at all. It is in fact because the line segmenter stop finding line for this type of transformation.
+### What hurts the reading most
+
+One kind of damage at a time, on 8 test pages, reading the true lines:
+
+<img width="1690" height="578" alt="Character error rate against the strength of ten kinds of damage" src="https://github.com/user-attachments/assets/9dc31ce0-80a9-49b0-aff5-d24c342ea548" />
+
+Tilt hurts most: the character error rate goes from 7.5% on a straight page to 19% at 2°, 36% at 3° and 82% at 5°. Blur, motion blur and low resolution also break the reading past a certain strength. Noise, JPEG compression, shade and contrast barely matter.
+
+Straightening the page before kraken reads it removes most of the tilt problem and needs no training. It is only tried in the notebook; the app does not do it yet. What the app does is straighten each line it finds ([kraken Eparchos](../models/kraken-eparchos.md)).
+
+### Whole lines or single words
+
+kraken on 20 test pages, starting from the true lines and words, so only the reading is compared:
+
+| Damage   | Reading      | Character error rate | Words right | Lines entirely right |
+| -------- | ------------ | -------------------- | ----------- | -------------------- |
+| Original | whole line   | 8.1%                 | 68.3%       | 15.1%                |
+| Original | word by word | 24.3%                | 35.5%       | 0.3%                 |
+| Light    | whole line   | 13.5%                | 57.1%       | 7.5%                 |
+| Light    | word by word | 26.3%                | 32.9%       | 0.3%                 |
+| Moderate | whole line   | 61.5%                | 17.0%       | 1.9%                 |
+| Moderate | word by word | 58.5%                | 12.2%       | 0.3%                 |
+
+Reading the whole line and then cutting it at the spaces is better on everything except the character error rate at the moderate level. That is how the app works. kraken was trained on whole lines, so single words are new to it.

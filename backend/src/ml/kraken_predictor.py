@@ -85,7 +85,9 @@ def open_page(image: bytes) -> "Image":
     from PIL import Image, ImageOps
 
     try:
-        return ImageOps.exif_transpose(Image.open(io.BytesIO(image)))
+        return ImageOps.exif_transpose(Image.open(io.BytesIO(image))).convert("RGB")
+    except Image.DecompressionBombError as e:
+        raise ValueError("This image has too many pixels. Send a smaller one.") from e
     except OSError as e:  # not an image, or a truncated one
         raise ValueError(
             "Impossible to decode image: invalid or unsupported format."

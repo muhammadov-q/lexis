@@ -1,7 +1,9 @@
+import io
 import unicodedata
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from ml.kraken_predictor import (
     BASE_MODEL_PATH,
@@ -9,6 +11,7 @@ from ml.kraken_predictor import (
     KrakenPredictor,
     bounds,
     ink_box,
+    open_page,
     rectangle,
     straight_baseline,
     words_in_line,
@@ -112,6 +115,25 @@ def line_model(monkeypatch, tmp_path):
     path.touch()
     monkeypatch.setattr("ml.kraken_predictor.LINE_MODEL_PATH", path)
     return path
+
+
+def png(image: Image.Image) -> bytes:
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize("mode", ["RGB", "RGBA", "P", "L", "1"])
+def test_every_kind_of_image_opens_in_the_same_colours(mode):
+    page = open_page(png(Image.new("RGB", (4, 3), "white").convert(mode)))
+    assert page.mode == "RGB"
+    assert page.getpixel((0, 0)) == (255, 255, 255)
+
+
+def test_an_image_with_too_many_pixels_is_rejected(monkeypatch):
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 10)
+    with pytest.raises(ValueError, match="too many pixels"):
+        open_page(png(Image.new("RGB", (10, 10))))
 
 
 def test_missing_model_says_where_it_looked(tmp_path):

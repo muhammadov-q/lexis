@@ -75,6 +75,6 @@ On the validation pages, the box around the read words placed 92.6% of the words
 ## Limits
 
 - Trained on two codices from one century. Other hands, older scripts and printed Greek will read worse.
-- Tested on clean scans only. Phone photos are not measured yet (#80).
+- Real phone photos are not measured. On synthetic damage, a tilt of a few degrees already breaks the reading ([Word benchmark](../ml/benchmark.md)).
 - About one word in three has at least one wrong character, so the reader has to check the text and correct the lines it got wrong.
 - It follows the Eparchos transcription: abbreviations and ligatures come out the way that dataset writes them.

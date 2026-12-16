@@ -1,6 +1,6 @@
 # PP-OCRv6 small
 
-The base model behind `KrakenBasePredictor` in `backend/src/ml/kraken_predictor.py`, offered as `kraken-base` so a page can be read with and without fine-tuning. kraken's default model finds the lines and this model reads them, like [kraken Eparchos](kraken-eparchos.md). The weights (13 MB) are on [Zenodo 21788405](https://zenodo.org/records/21788405), Apache-2.0, not in git.
+The base model behind `KrakenBasePredictor` in `backend/src/ml/kraken_predictor.py`, offered as `kraken-base` so a page can be read with and without fine-tuning. The line model of kraken 7.1 finds the lines and this model reads them, like [kraken Eparchos](kraken-eparchos.md). The weights (13 MB) are on [Zenodo 21788405](https://zenodo.org/records/21788405), Apache-2.0, not in git.
 
 ## Data
 
@@ -24,4 +24,4 @@ Its authors report 5.43% CER and 20.22% WER on their own test data, which is mos
 ## Limits
 
 - About one letter in three is wrong on Eparchos, so it is here to compare with, not to read with.
-- End to end results on Eparchos, with kraken finding the lines, are not measured.
+- With the lines kraken finds, it gets 37.1% CER on the 8 test pages all models read, against 8.3% for kraken Eparchos ([Word benchmark](../ml/benchmark.md)).

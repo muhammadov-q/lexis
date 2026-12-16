@@ -12,10 +12,13 @@ is built: [docs/architecture/frontend.md](../docs/architecture/frontend.md).
   and a panel for the word you pick: a close-up, the translation, the dictionary form, the
   definition and the confidence. The arrow keys move between words and Escape clears the pick.
   With translation shows a gloss under each word, or the line translation when the model gives one.
+- **Correct a line.** Signed-in users can fix a line the model misread. The words keep their place
+  on the page.
 - **History.** Every page you read while signed in is saved. History lists them, newest first,
   and opens one again with its image.
 - **Vocabulary.** Save a word from the word panel, with your own note. Vocabulary lists your
   words and links each one back to its page.
+- **Search.** History and Vocabulary filter as you type, ignoring case, accents and breathings.
 - **Accounts are optional.** Guests can read pages, but nothing is saved. History and Vocabulary
   ask them to sign in.
 
