@@ -1,6 +1,6 @@
 [project]
 name = "app"
-version = "0.1.0"
+version = "1.0.0"
 description = "Lexis backend: reads manuscript pages and keeps results and vocabulary"
 readme = "README.md"
 authors = [

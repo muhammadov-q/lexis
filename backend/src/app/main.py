@@ -27,7 +27,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Lexis API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Lexis API", version="1.0.0", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(capture_router)
 app.include_router(recognitions_router)
