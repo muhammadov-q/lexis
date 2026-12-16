@@ -22,7 +22,7 @@ Eparchos has line polygons but no baselines, so each line gets a straight baseli
 - Line shape (#102): the model was trained on the Eparchos lines, which are rectangles with a straight baseline. kraken finds curved lines, so `KrakenPredictor` turns each found line into the rectangle around it with a straight baseline before reading. On the validation pages that took the character error rate from 11.3% to 6.9% and the words merged with a neighbour from 12.4% to 7.0%. The rectangle or the straight baseline alone did not help.
 - Tried and dropped (#102), on the validation pages: splitting a word at the blank gaps in its ink, because the gaps at missed word boundaries (3 px in the middle) are as narrow as the gaps inside words (2 px), so it split several words wrongly for each merge it fixed. Trimming a box to its main band of ink rows gained 1.8 points of box F1, but almost all of it on two pages.
 
-The training script is not in the repo yet. The word benchmark is: [Word benchmark](../ml/benchmark.md).
+The training script is not in the repo. The word benchmark is: [Word benchmark](../ml/benchmark.md).
 
 ## Results
 
